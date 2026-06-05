@@ -1,0 +1,147 @@
+import { useState } from 'react'
+import { Screen } from '../../App'
+
+const TRUTHS = [
+  "What's the most embarrassing thing you've done at a party?",
+  "Who in this room would you call at 3am for help?",
+  "What's a secret talent nobody here knows about?",
+  "What's the last lie you told?",
+  "Who was your first crush?",
+  "What's the weirdest food combination you secretly love?",
+  "What's your most used emoji and why?",
+  "What's something you've done that you never told your parents?",
+  "What's the most childish thing you still do?",
+  "If you could swap lives with someone here, who would it be?",
+  "What's your biggest pet peeve about people in this room?",
+  "What's the worst gift you've ever received?",
+  "Have you ever pretended to be sick to avoid something?",
+  "What's the most ridiculous thing you've ever believed as a child?",
+  "What song do you sing in the shower?",
+]
+
+const DARES = [
+  "Do your best Bollywood dance move for 30 seconds!",
+  "Speak in an accent for the next 3 minutes",
+  "Let the group post anything on your WhatsApp status",
+  "Do 10 push-ups right now",
+  "Call a contact from your phone and sing Happy Birthday",
+  "Imitate someone in the room until they guess who it is",
+  "Talk without closing your mouth for the next 2 minutes",
+  "Do a catwalk across the room",
+  "Let someone draw on your face with a marker",
+  "Say the alphabet backwards",
+  "Eat a spoonful of the spiciest thing available",
+  "Do your best impression of a movie star",
+  "Speak only in questions for the next round",
+  "Do the worm or any breakdance move",
+  "Let someone style your hair for 60 seconds",
+]
+
+export default function TruthOrDare({ nav }: { nav: (s: Screen) => void }) {
+  const [mode, setMode] = useState<'setup'|'play'>('setup')
+  const [type, setType] = useState<'truth'|'dare'|null>(null)
+  const [current, setCurrent] = useState('')
+  const [used, setUsed] = useState<string[]>([])
+  const [spicy, setSpicy] = useState(false)
+
+  const generate = (t: 'truth'|'dare') => {
+    setType(t)
+    const pool = t === 'truth' ? TRUTHS : DARES
+    const available = pool.filter(q => !used.includes(q))
+    const list = available.length > 0 ? available : pool
+    const picked = list[Math.floor(Math.random() * list.length)]
+    setCurrent(picked)
+    setUsed(u => [...u, picked])
+  }
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => nav('games')} style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 18, cursor: 'pointer' }}>←</button>
+        <div>
+          <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Game</div>
+          <h2 style={{ fontSize: 22 }}>🔥 Truth or Dare</h2>
+        </div>
+      </div>
+
+      {mode === 'setup' && (
+        <div>
+          <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 24 }}>Classic party game! Pick Truth for a question or Dare for a challenge!</p>
+
+          <div style={{ marginBottom: 24 }}>
+            <div className="section-label" style={{ marginBottom: 10 }}>Mode</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => setSpicy(false)} style={{
+                flex: 1, padding: 12, borderRadius: 12, cursor: 'pointer', fontFamily: 'DM Sans',
+                background: !spicy ? 'rgba(124,58,237,0.15)' : 'var(--card)',
+                border: `2px solid ${!spicy ? 'var(--purple)' : 'var(--border2)'}`,
+                color: !spicy ? 'var(--purple-light)' : 'var(--muted2)', fontWeight: 700, fontSize: 14,
+              }}>😊 Family Friendly</button>
+              <button onClick={() => setSpicy(true)} style={{
+                flex: 1, padding: 12, borderRadius: 12, cursor: 'pointer', fontFamily: 'DM Sans',
+                background: spicy ? 'rgba(245,158,11,0.15)' : 'var(--card)',
+                border: `2px solid ${spicy ? 'var(--gold)' : 'var(--border2)'}`,
+                color: spicy ? 'var(--gold)' : 'var(--muted2)', fontWeight: 700, fontSize: 14,
+              }}>🌶️ Spicy Mode</button>
+            </div>
+          </div>
+
+          <button className="btn btn-primary" onClick={() => setMode('play')}>Start Game 🔥</button>
+        </div>
+      )}
+
+      {mode === 'play' && (
+        <div>
+          {/* Big buttons */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+            <button onClick={() => generate('truth')} style={{
+              padding: '28px 16px', borderRadius: 20, cursor: 'pointer', border: 'none',
+              background: 'linear-gradient(135deg, #7c3aed, #a78bfa)',
+              color: 'white', fontFamily: 'Syne', fontWeight: 800, fontSize: 20,
+              boxShadow: '0 4px 20px rgba(124,58,237,0.4)',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+            }}>
+              <span style={{ fontSize: 36 }}>💬</span> TRUTH
+            </button>
+            <button onClick={() => generate('dare')} style={{
+              padding: '28px 16px', borderRadius: 20, cursor: 'pointer', border: 'none',
+              background: 'linear-gradient(135deg, #ec4899, #f97316)',
+              color: 'white', fontFamily: 'Syne', fontWeight: 800, fontSize: 20,
+              boxShadow: '0 4px 20px rgba(236,72,153,0.4)',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+            }}>
+              <span style={{ fontSize: 36 }}>🔥</span> DARE
+            </button>
+          </div>
+
+          {current && (
+            <div style={{
+              background: type === 'truth'
+                ? 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(124,58,237,0.05))'
+                : 'linear-gradient(135deg, rgba(236,72,153,0.15), rgba(249,115,22,0.05))',
+              border: `1px solid ${type==='truth'?'rgba(124,58,237,0.3)':'rgba(236,72,153,0.3)'}`,
+              borderRadius: 24, padding: '28px 20px', textAlign: 'center',
+              marginBottom: 16, animation: 'spin-reveal 0.4s ease',
+            }}>
+              <div style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: type==='truth'?'var(--purple-light)':'var(--pink)', marginBottom: 12, fontWeight: 700 }}>
+                {type === 'truth' ? '💬 Truth Question' : '🔥 Dare Challenge'}
+              </div>
+              <div style={{ fontSize: 18, fontFamily: 'Syne', fontWeight: 700, lineHeight: 1.5 }}>{current}</div>
+            </div>
+          )}
+
+          {!current && (
+            <div style={{ background: 'var(--card)', borderRadius: 24, padding: '40px 20px', textAlign: 'center', border: '1px solid var(--border2)', marginBottom: 16 }}>
+              <div style={{ fontSize: 40, marginBottom: 12 }}>☝️</div>
+              <p style={{ color: 'var(--muted2)', fontSize: 15 }}>Tap Truth or Dare to get started!</p>
+            </div>
+          )}
+
+          <button className="btn btn-ghost" onClick={() => { setMode('setup'); setCurrent(''); setUsed([]); setType(null) }}>
+            🔄 Restart Game
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

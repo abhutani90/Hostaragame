@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import PartyTab from './pages/PartyTab'
+import GamesTab from './pages/GamesTab'
+import PlaybookTab from './pages/PlaybookTab'
+import HistoryTab from './pages/HistoryTab'
+import MemoriesTab from './pages/MemoriesTab'
+import PartySetup from './pages/PartySetup'
+import CharadesSetup from './games/charades/CharadesSetup'
+import CharadesPassPhone from './games/charades/CharadesPassPhone'
+import CharadesReveal from './games/charades/CharadesReveal'
+import CharadesActive from './games/charades/CharadesActive'
+import CharadesScoreboard from './games/charades/CharadesScoreboard'
+import CharadesWinner from './games/charades/CharadesWinner'
+import ImposterGame from './games/imposter/ImposterGame'
+import CardChaos from './games/cardchaos/CardChaos'
+import TruthOrDare from './games/truthordare/TruthOrDare'
+import NeverHaveIEver from './games/neverhaveiever/NeverHaveIEver'
+
+export type Screen =
+  | 'party' | 'games' | 'playbook' | 'history' | 'memories'
+  | 'party-setup'
+  | 'charades-setup' | 'charades-pass' | 'charades-reveal' | 'charades-active' | 'charades-score' | 'charades-winner'
+  | 'imposter' | 'cardchaos' | 'truthordare' | 'neverhaveiever'
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>('party')
+  const [activeTab, setActiveTab] = useState<'party'|'games'|'playbook'|'history'|'memories'>('party')
+  const nav = (s: Screen) => setScreen(s)
+  const TAB_SCREENS = ['party','games','playbook','history','memories']
+  const isTab = TAB_SCREENS.includes(screen)
+
+  const switchTab = (tab: typeof activeTab) => {
+    setActiveTab(tab)
+    setScreen(tab)
+  }
+
+  const screens: [Screen, JSX.Element][] = [
+    ['party', <PartyTab nav={nav} />],
+    ['games', <GamesTab nav={nav} />],
+    ['playbook', <PlaybookTab />],
+    ['history', <HistoryTab />],
+    ['memories', <MemoriesTab />],
+    ['party-setup', <PartySetup nav={nav} />],
+    ['charades-setup', <CharadesSetup nav={nav} />],
+    ['charades-pass', <CharadesPassPhone nav={nav} />],
+    ['charades-reveal', <CharadesReveal nav={nav} />],
+    ['charades-active', <CharadesActive nav={nav} />],
+    ['charades-score', <CharadesScoreboard nav={nav} />],
+    ['charades-winner', <CharadesWinner nav={nav} />],
+    ['imposter', <ImposterGame nav={nav} />],
+    ['cardchaos', <CardChaos nav={nav} />],
+    ['truthordare', <TruthOrDare nav={nav} />],
+    ['neverhaveiever', <NeverHaveIEver nav={nav} />],
+  ]
+
+  return (
+    <div className="app-shell">
+      {screens.map(([s, el]) => (
+        <div key={s} className={`screen ${screen === s ? 'active' : ''}`}>{el}</div>
+      ))}
+
+      {isTab && (
+        <nav className="bottom-nav">
+          {([
+            { id: 'party', icon: '🎉', label: 'Party' },
+            { id: 'games', icon: '🎮', label: 'Games' },
+            { id: 'memories', icon: '📸', label: 'Memories' },
+            { id: 'playbook', icon: '📖', label: 'Playbook' },
+            { id: 'history', icon: '🏆', label: 'History' },
+          ] as const).map(t => (
+            <div key={t.id} className={`nav-item ${activeTab === t.id ? 'active' : ''}`} onClick={() => switchTab(t.id)}>
+              <span className="nav-icon">{t.icon}</span>
+              {t.label}
+            </div>
+          ))}
+        </nav>
+      )}
+    </div>
+  )
+}

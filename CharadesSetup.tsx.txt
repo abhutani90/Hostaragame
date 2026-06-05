@@ -1,0 +1,102 @@
+import { Screen } from '../../App'
+import { useCharadesStore } from '../../lib/store'
+import { usePartyStore } from '../../lib/store'
+
+export default function CharadesSetup({ nav }: { nav: (s: Screen) => void }) {
+  const { category, mode, timer, rounds, setCategory, setMode, setTimer, setRounds, resetGame } = useCharadesStore()
+  const { players } = usePartyStore()
+
+  const handleStart = () => {
+    resetGame()
+    nav('charades-pass')
+  }
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
+        <button onClick={() => nav('party-setup')} style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 18, cursor: 'pointer' }}>←</button>
+        <div>
+          <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Game Setup</div>
+          <h2 style={{ fontSize: 22 }}>🎭 Dumb Charades</h2>
+        </div>
+      </div>
+
+      {/* Mode */}
+      <div style={{ marginBottom: 24 }}>
+        <div className="section-label" style={{ marginBottom: 12 }}>Game Mode</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {[
+            { id: 'classic', icon: '🎭', name: 'Classic', desc: 'One movie per turn, 1 skip allowed' },
+            { id: 'rapid', icon: '⚡', name: 'Rapid Fire', desc: 'Max movies in 60 seconds, unlimited skips' },
+          ].map(m => (
+            <div key={m.id} onClick={() => setMode(m.id as 'classic'|'rapid')} style={{
+              padding: '16px 14px', borderRadius: 16, cursor: 'pointer',
+              background: mode === m.id ? 'rgba(124,58,237,0.15)' : 'var(--card)',
+              border: `2px solid ${mode === m.id ? 'var(--purple)' : 'var(--border2)'}`,
+              textAlign: 'center',
+            }}>
+              <div style={{ fontSize: 28, marginBottom: 6 }}>{m.icon}</div>
+              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{m.name}</div>
+              <div style={{ fontSize: 11, color: 'var(--muted)' }}>{m.desc}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Category */}
+      <div style={{ marginBottom: 24 }}>
+        <div className="section-label" style={{ marginBottom: 12 }}>Movie Category</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {[
+            { id: 'bollywood', icon: '🎬', name: 'Bollywood', count: '500+ movies' },
+            { id: 'hollywood', icon: '⭐', name: 'Hollywood', count: '460+ movies' },
+            { id: 'southindian', icon: '🎥', name: 'South Indian', count: '280+ movies' },
+            { id: 'mixed', icon: '🌈', name: 'Mixed', count: '1240+ movies' },
+          ].map(c => (
+            <div key={c.id} onClick={() => setCategory(c.id)} style={{
+              padding: '14px 12px', borderRadius: 16, cursor: 'pointer', textAlign: 'center',
+              background: category === c.id ? 'rgba(124,58,237,0.15)' : 'var(--card)',
+              border: `2px solid ${category === c.id ? 'var(--purple)' : 'var(--border2)'}`,
+            }}>
+              <div style={{ fontSize: 24, marginBottom: 6 }}>{c.icon}</div>
+              <div style={{ fontWeight: 700, fontSize: 13 }}>{c.name}</div>
+              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{c.count}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Timer - only classic */}
+      {mode === 'classic' && (
+        <div style={{ marginBottom: 24 }}>
+          <div className="section-label" style={{ marginBottom: 12 }}>Timer</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {[30,60,90].map(t => (
+              <button key={t} onClick={() => setTimer(t)} style={{
+                flex: 1, padding: '12px', borderRadius: 12, cursor: 'pointer',
+                background: timer === t ? 'rgba(124,58,237,0.2)' : 'var(--card)',
+                border: `2px solid ${timer === t ? 'var(--purple)' : 'var(--border2)'}`,
+                color: timer === t ? 'var(--purple-light)' : 'var(--text)',
+                fontWeight: 700, fontSize: 15, fontFamily: 'DM Sans, sans-serif',
+              }}>{t}s</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Rounds */}
+      <div style={{ marginBottom: 28 }}>
+        <div className="section-label" style={{ marginBottom: 12 }}>Rounds Per Team</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'var(--card)', borderRadius: 16, padding: 16, border: '1px solid var(--border2)' }}>
+          <button onClick={() => setRounds(Math.max(1, rounds - 1))} style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--card2)', border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 20, cursor: 'pointer' }}>−</button>
+          <div style={{ flex: 1, textAlign: 'center', fontSize: 36, fontFamily: 'Syne', fontWeight: 800 }}>{rounds}</div>
+          <button onClick={() => setRounds(Math.min(10, rounds + 1))} style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--card2)', border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 20, cursor: 'pointer' }}>+</button>
+        </div>
+      </div>
+
+      <button className="btn btn-primary" onClick={handleStart} style={{ fontSize: 17 }}>
+        Start Game 🎭
+      </button>
+    </div>
+  )
+}

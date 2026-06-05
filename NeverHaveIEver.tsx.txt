@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { Screen } from '../../App'
+
+const STATEMENTS = [
+  "Never have I ever sung in public",
+  "Never have I ever lied about my age",
+  "Never have I ever eaten an entire pizza alone",
+  "Never have I ever fallen asleep in class or a meeting",
+  "Never have I ever forgotten someone's birthday",
+  "Never have I ever pretended to laugh at a joke I didn't get",
+  "Never have I ever googled myself",
+  "Never have I ever cried at a movie",
+  "Never have I ever skipped a shower for 2+ days",
+  "Never have I ever sent a message to the wrong person",
+  "Never have I ever stalked an ex on social media",
+  "Never have I ever stayed up all night",
+  "Never have I ever danced when nobody was watching",
+  "Never have I ever eaten food off the floor",
+  "Never have I ever faked being sick to skip something",
+  "Never have I ever cheated in a board game",
+  "Never have I ever broken something and blamed someone else",
+  "Never have I ever laughed so hard I cried",
+  "Never have I ever binge-watched an entire show in one day",
+  "Never have I ever talked to myself out loud in public",
+  "Never have I ever forgotten where I parked my car",
+  "Never have I ever used someone else's Netflix account",
+  "Never have I ever bought something I never used",
+  "Never have I ever accidentally liked an old photo while stalking",
+  "Never have I ever worn the same clothes two days in a row",
+]
+
+export default function NeverHaveIEver({ nav }: { nav: (s: Screen) => void }) {
+  const [current, setCurrent] = useState('')
+  const [used, setUsed] = useState<string[]>([])
+  const [count, setCount] = useState(0)
+
+  const next = () => {
+    const available = STATEMENTS.filter(s => !used.includes(s))
+    const pool = available.length > 0 ? available : STATEMENTS
+    const picked = pool[Math.floor(Math.random() * pool.length)]
+    setCurrent(picked)
+    setUsed(u => [...u, picked])
+    setCount(c => c + 1)
+  }
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => nav('games')} style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 18, cursor: 'pointer' }}>←</button>
+        <div>
+          <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Game</div>
+          <h2 style={{ fontSize: 22 }}>🤚 Never Have I Ever</h2>
+        </div>
+      </div>
+
+      <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 24 }}>
+        Read the statement out loud. Anyone who HAS done it puts a finger down (or takes a sip)!
+      </p>
+
+      {current ? (
+        <div style={{
+          background: 'linear-gradient(135deg, rgba(124,58,237,0.2), rgba(236,72,153,0.1))',
+          border: '1px solid rgba(124,58,237,0.3)',
+          borderRadius: 28, padding: '48px 24px', textAlign: 'center',
+          marginBottom: 20, animation: 'spin-reveal 0.4s ease',
+          minHeight: 200, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <div style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--purple-light)', marginBottom: 16, fontWeight: 700 }}>
+            🤚 Statement #{count}
+          </div>
+          <div style={{ fontSize: 22, fontFamily: 'Syne', fontWeight: 800, lineHeight: 1.4 }}>{current}</div>
+        </div>
+      ) : (
+        <div style={{
+          background: 'var(--card)', borderRadius: 28, padding: '48px 24px',
+          textAlign: 'center', border: '1px solid var(--border2)', marginBottom: 20,
+          minHeight: 200, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>🤚</div>
+          <p style={{ color: 'var(--muted2)', fontSize: 16 }}>Tap below to get your first statement!</p>
+        </div>
+      )}
+
+      <button onClick={next} style={{
+        width: '100%', padding: '18px', borderRadius: 16, border: 'none',
+        background: 'linear-gradient(135deg, #7c3aed, #ec4899)',
+        color: 'white', fontSize: 18, fontWeight: 800, cursor: 'pointer',
+        fontFamily: 'Syne', boxShadow: '0 4px 24px rgba(124,58,237,0.4)',
+        marginBottom: 12,
+      }}>
+        {current ? '➡️ Next Statement' : '🤚 Start Game'}
+      </button>
+
+      {count > 0 && (
+        <button className="btn btn-ghost" onClick={() => { setCurrent(''); setUsed([]); setCount(0) }}>
+          🔄 Restart
+        </button>
+      )}
+    </div>
+  )
+}

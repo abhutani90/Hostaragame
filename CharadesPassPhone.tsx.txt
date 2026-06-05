@@ -1,0 +1,66 @@
+import { Screen } from '../../App'
+import { useCharadesStore } from '../../lib/store'
+import { usePartyStore } from '../../lib/store'
+import { MOVIES } from '../../lib/data'
+
+function getRandomMovie(category: string, used: string[]): string {
+  const pool = category === 'mixed'
+    ? [...MOVIES.bollywood, ...MOVIES.hollywood, ...MOVIES.southindian]
+    : MOVIES[category as keyof typeof MOVIES] || MOVIES.bollywood
+  const available = pool.filter(m => !used.includes(m))
+  if (available.length === 0) return pool[Math.floor(Math.random() * pool.length)]
+  return available[Math.floor(Math.random() * available.length)]
+}
+
+export default function CharadesPassPhone({ nav }: { nav: (s: Screen) => void }) {
+  const { currentTeam, currentRound, rounds, scoreA, scoreB, actorIndexA, actorIndexB, category, usedMovies, setCurrentMovie, addUsedMovie } = useCharadesStore()
+  const { players } = usePartyStore()
+  const teamAPlayers = players.filter(p => p.team === 'A')
+  const teamBPlayers = players.filter(p => p.team === 'B')
+  const currentPlayers = currentTeam === 'A' ? teamAPlayers : teamBPlayers
+  const actorIdx = currentTeam === 'A' ? actorIndexA : actorIndexB
+  const actor = currentPlayers[actorIdx % Math.max(1, currentPlayers.length)]
+
+  const handleReady = () => {
+    const movie = getRandomMovie(category, usedMovies)
+    setCurrentMovie(movie)
+    nav('charades-reveal')
+  }
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <div style={{ background: 'var(--card)', borderRadius: 20, padding: '6px 14px', fontSize: 13, fontWeight: 600 }}>Round {currentRound}/{rounds}</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ background: 'rgba(124,58,237,0.2)', borderRadius: 20, padding: '6px 14px', fontSize: 13, fontWeight: 600, color: 'var(--purple-light)' }}>A: {scoreA}</div>
+          <div style={{ background: 'rgba(236,72,153,0.2)', borderRadius: 20, padding: '6px 14px', fontSize: 13, fontWeight: 600, color: 'var(--pink)' }}>B: {scoreB}</div>
+        </div>
+      </div>
+
+      <div style={{ textAlign: 'center', marginBottom: 24 }}>
+        <div style={{ width: 120, height: 120, borderRadius: '50%', background: `linear-gradient(135deg, ${currentTeam==='A'?'#7c3aed':'#ec4899'}, ${currentTeam==='A'?'#a78bfa':'#f472b6'})`, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', fontSize: 56, fontFamily: 'Syne', fontWeight: 900, animation: 'pulse-glow 2s infinite' }}>
+          {currentTeam}
+        </div>
+        <h2 style={{ fontSize: 26, marginBottom: 4 }}>Team {currentTeam}'s Turn!</h2>
+        <p style={{ color: 'var(--muted2)', fontSize: 15 }}>Get ready to act!</p>
+      </div>
+
+      <div style={{ background: 'var(--card)', borderRadius: 20, padding: 20, textAlign: 'center', marginBottom: 24, border: '1px solid var(--border2)' }}>
+        <div style={{ fontSize: 32, marginBottom: 10 }}>📱</div>
+        <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>
+          Pass the phone to{' '}
+          <span style={{ color: currentTeam==='A'?'var(--purple-light)':'var(--pink)' }}>{actor?.name || 'the actor'}</span>
+        </div>
+        <div style={{ fontSize: 13, color: 'var(--muted)' }}>Don't let anyone else peek at the screen!</div>
+      </div>
+
+      <div style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginBottom: 20 }}>
+        Team: {currentPlayers.map(p => p.name).join(', ') || 'No players'}
+      </div>
+
+      <button className="btn btn-primary" style={{ fontSize: 17 }} onClick={handleReady}>
+        I'm {actor?.name || 'Ready'} →
+      </button>
+    </div>
+  )
+}

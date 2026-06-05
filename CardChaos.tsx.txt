@@ -1,0 +1,128 @@
+import { useState } from 'react'
+import { Screen } from '../../App'
+import { VARIATIONS } from '../../lib/data'
+
+export default function CardChaos({ nav }: { nav: (s: Screen) => void }) {
+  const [selectedGame, setSelectedGame] = useState('teenpatti')
+  const [difficulty, setDifficulty] = useState('mild')
+  const [variation, setVariation] = useState<{icon:string,rule:string,desc:string}|null>(null)
+  const [history, setHistory] = useState<string[]>([])
+  const [spinning, setSpinning] = useState(false)
+
+  const generate = () => {
+    setSpinning(true)
+    setTimeout(() => {
+      const pool = VARIATIONS[selectedGame]?.[difficulty] || []
+      const v = pool[Math.floor(Math.random() * pool.length)]
+      setVariation(v)
+      setHistory(h => [v.rule, ...h].slice(0, 8))
+      setSpinning(false)
+    }, 400)
+  }
+
+  const games = [
+    { id: 'teenpatti', label: '🃏 Teen Patti' },
+    { id: 'rummy', label: '🀄 Rummy' },
+    { id: 'bluff', label: '🎭 Bluff' },
+    { id: 'andarbahar', label: '🎯 Andar Bahar' },
+  ]
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => nav('party-setup')} style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 18, cursor: 'pointer' }}>←</button>
+        <div>
+          <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Card Game</div>
+          <h2 style={{ fontSize: 22 }}>🃏 Card Chaos</h2>
+        </div>
+      </div>
+
+      {/* Game selector */}
+      <div className="section-label" style={{ marginBottom: 10 }}>Select Game</div>
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 20 }}>
+        {games.map(g => (
+          <button key={g.id} onClick={() => setSelectedGame(g.id)} style={{
+            flexShrink: 0, padding: '8px 16px', borderRadius: 20, cursor: 'pointer',
+            background: selectedGame === g.id ? 'var(--purple)' : 'var(--card)',
+            border: `1px solid ${selectedGame === g.id ? 'var(--purple)' : 'var(--border2)'}`,
+            color: selectedGame === g.id ? 'white' : 'var(--muted2)',
+            fontWeight: 700, fontSize: 13, fontFamily: 'DM Sans, sans-serif',
+          }}>{g.label}</button>
+        ))}
+      </div>
+
+      {/* Difficulty */}
+      <div className="section-label" style={{ marginBottom: 10 }}>Difficulty</div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+        {[
+          { id: 'mild', label: '😊 Mild' },
+          { id: 'spicy', label: '🌶️ Spicy' },
+          { id: 'wild', label: '🔥 Wild' },
+        ].map(d => (
+          <button key={d.id} onClick={() => setDifficulty(d.id)} style={{
+            flex: 1, padding: '10px', borderRadius: 12, cursor: 'pointer',
+            background: difficulty === d.id ? 'rgba(245,158,11,0.15)' : 'var(--card)',
+            border: `2px solid ${difficulty === d.id ? 'var(--gold)' : 'var(--border2)'}`,
+            color: difficulty === d.id ? 'var(--gold)' : 'var(--muted2)',
+            fontWeight: 700, fontSize: 13, fontFamily: 'DM Sans, sans-serif',
+          }}>{d.label}</button>
+        ))}
+      </div>
+
+      {/* Variation card */}
+      <div style={{
+        background: variation
+          ? 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(236,72,153,0.15))'
+          : 'var(--card)',
+        border: `1px solid ${variation ? 'rgba(124,58,237,0.4)' : 'var(--border2)'}`,
+        borderRadius: 24, padding: '36px 24px', textAlign: 'center',
+        marginBottom: 16, minHeight: 180,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        opacity: spinning ? 0.5 : 1,
+        transform: spinning ? 'scale(0.97)' : 'scale(1)',
+        transition: 'all 0.3s',
+      }}>
+        {variation ? (
+          <>
+            <div style={{ fontSize: 44, marginBottom: 12 }}>{variation.icon}</div>
+            <div style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--purple-light)', marginBottom: 8 }}>🎲 This Round's Rule</div>
+            <div style={{ fontSize: 22, fontFamily: 'Syne', fontWeight: 800, marginBottom: 8 }}>{variation.rule}</div>
+            <div style={{ fontSize: 14, color: 'var(--muted2)' }}>{variation.desc}</div>
+          </>
+        ) : (
+          <div style={{ color: 'var(--muted)', fontSize: 15 }}>🎲 Tap below to generate a variation!</div>
+        )}
+      </div>
+
+      <button
+        onClick={generate}
+        style={{
+          width: '100%', padding: '18px', borderRadius: 16,
+          background: 'linear-gradient(135deg, var(--purple), var(--pink))',
+          border: 'none', color: 'white', fontSize: 18, fontWeight: 800,
+          cursor: 'pointer', fontFamily: 'Syne, sans-serif',
+          boxShadow: '0 4px 24px rgba(124,58,237,0.4)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+          marginBottom: 20,
+        }}
+      >
+        🎲 Generate Variation!
+      </button>
+
+      {/* History */}
+      {history.length > 0 && (
+        <div>
+          <div className="section-label" style={{ marginBottom: 10 }}>Previous Rounds</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {history.map((r, i) => (
+              <span key={i} style={{
+                background: 'var(--card)', border: '1px solid var(--border2)',
+                borderRadius: 20, padding: '6px 12px', fontSize: 12, color: 'var(--muted2)',
+              }}>{r}</span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

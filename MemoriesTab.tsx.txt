@@ -1,0 +1,166 @@
+import { useState, useRef } from 'react'
+
+interface Memory {
+  id: string
+  photo: string
+  caption: string
+  timestamp: string
+  emoji: string
+}
+
+const FUN_EMOJIS = ['🎉','😂','🔥','💃','🎭','🥳','😎','❤️','🏆','✨','🎊','👏']
+
+export default function MemoriesTab() {
+  const [memories, setMemories] = useState<Memory[]>([])
+  const [adding, setAdding] = useState(false)
+  const [caption, setCaption] = useState('')
+  const [selectedEmoji, setSelectedEmoji] = useState('🎉')
+  const [previewUrl, setPreviewUrl] = useState('')
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const handlePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => setPreviewUrl(reader.result as string)
+    reader.readAsDataURL(file)
+  }
+
+  const saveMemory = () => {
+    if (!previewUrl && !caption) return
+    const m: Memory = {
+      id: Date.now().toString(),
+      photo: previewUrl,
+      caption,
+      timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      emoji: selectedEmoji,
+    }
+    setMemories(prev => [m, ...prev])
+    setAdding(false)
+    setCaption('')
+    setPreviewUrl('')
+    setSelectedEmoji('🎉')
+  }
+
+  const deleteMemory = (id: string) => {
+    setMemories(prev => prev.filter(m => m.id !== id))
+  }
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+        <h1 style={{ fontSize: 28 }}>📸 Memories</h1>
+        <button onClick={() => setAdding(true)} style={{
+          padding: '8px 16px', borderRadius: 20,
+          background: 'linear-gradient(135deg, var(--purple), var(--pink))',
+          border: 'none', color: 'white', fontWeight: 700, fontSize: 13,
+          cursor: 'pointer', fontFamily: 'DM Sans',
+        }}>+ Add</button>
+      </div>
+      <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 24 }}>Capture the best moments of your party!</p>
+
+      {/* ADD MEMORY MODAL */}
+      {adding && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)',
+          zIndex: 500, display: 'flex', alignItems: 'flex-end',
+          backdropFilter: 'blur(8px)',
+        }}>
+          <div style={{
+            width: '100%', maxWidth: 430, margin: '0 auto',
+            background: 'var(--surface)', borderRadius: '24px 24px 0 0',
+            padding: '24px 20px 40px', border: '1px solid var(--border2)',
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h3 style={{ fontSize: 20 }}>Add a Memory</h3>
+              <button onClick={() => { setAdding(false); setPreviewUrl('') }} style={{ background: 'var(--card)', border: 'none', color: 'var(--text)', width: 32, height: 32, borderRadius: '50%', fontSize: 18, cursor: 'pointer' }}>×</button>
+            </div>
+
+            {/* Photo upload */}
+            <div
+              onClick={() => fileRef.current?.click()}
+              style={{
+                width: '100%', height: previewUrl ? 200 : 120,
+                borderRadius: 16, border: '2px dashed var(--border2)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', marginBottom: 16, overflow: 'hidden',
+                background: 'var(--card)', position: 'relative',
+              }}
+            >
+              {previewUrl ? (
+                <img src={previewUrl} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: 32, marginBottom: 8 }}>📷</div>
+                  <div style={{ fontSize: 14, color: 'var(--muted2)' }}>Tap to add photo</div>
+                </div>
+              )}
+            </div>
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={handlePhoto} style={{ display: 'none' }} />
+
+            {/* Emoji picker */}
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8, letterSpacing: 1 }}>MOOD</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {FUN_EMOJIS.map(e => (
+                  <button key={e} onClick={() => setSelectedEmoji(e)} style={{
+                    width: 40, height: 40, borderRadius: 10, fontSize: 20, cursor: 'pointer',
+                    background: selectedEmoji === e ? 'rgba(124,58,237,0.2)' : 'var(--card)',
+                    border: `2px solid ${selectedEmoji === e ? 'var(--purple)' : 'transparent'}`,
+                  }}>{e}</button>
+                ))}
+              </div>
+            </div>
+
+            {/* Caption */}
+            <input
+              className="input"
+              value={caption}
+              onChange={e => setCaption(e.target.value)}
+              placeholder="Add a caption... (e.g. Best moment of the night!)"
+              style={{ marginBottom: 16 }}
+            />
+
+            <button className="btn btn-primary" onClick={saveMemory} style={{ opacity: (previewUrl || caption) ? 1 : 0.5 }}>
+              💾 Save Memory
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MEMORIES GRID */}
+      {memories.length === 0 ? (
+        <div style={{ textAlign: 'center', paddingTop: 40 }}>
+          <div style={{ fontSize: 60, marginBottom: 16 }}>📸</div>
+          <p style={{ color: 'var(--muted)', fontSize: 15 }}>No memories yet!</p>
+          <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: 8 }}>Tap "+ Add" to capture your first party moment!</p>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          {memories.map(m => (
+            <div key={m.id} style={{ borderRadius: 16, overflow: 'hidden', background: 'var(--card)', border: '1px solid var(--border2)', position: 'relative' }}>
+              {m.photo ? (
+                <img src={m.photo} alt={m.caption} style={{ width: '100%', height: 140, objectFit: 'cover', display: 'block' }} />
+              ) : (
+                <div style={{ width: '100%', height: 140, background: 'linear-gradient(135deg, rgba(124,58,237,0.2), rgba(236,72,153,0.2))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 48 }}>
+                  {m.emoji}
+                </div>
+              )}
+              <div style={{ padding: '10px 12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                  <span style={{ fontSize: 16 }}>{m.emoji}</span>
+                  <span style={{ fontSize: 10, color: 'var(--muted)' }}>{m.timestamp}</span>
+                </div>
+                {m.caption && <p style={{ fontSize: 12, color: 'var(--muted2)', lineHeight: 1.4 }}>{m.caption}</p>}
+              </div>
+              <button
+                onClick={() => deleteMemory(m.id)}
+                style={{ position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: '50%', background: 'rgba(0,0,0,0.6)', border: 'none', color: 'white', fontSize: 14, cursor: 'pointer' }}
+              >×</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

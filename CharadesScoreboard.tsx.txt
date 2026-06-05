@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { Screen } from '../../App'
+import { useCharadesStore } from '../../lib/store'
+import { usePartyStore } from '../../lib/store'
+import { storage } from '../../lib/data'
+
+export default function CharadesScoreboard({ nav }: { nav: (s: Screen) => void }) {
+  const [histOpen, setHistOpen] = useState(false)
+  const store = useCharadesStore()
+  const { players, partyName } = usePartyStore()
+  const { currentTeam, currentRound, rounds, scoreA, scoreB, turnHistory, nextTurn } = store
+  const teamAPlayers = players.filter(p => p.team === 'A')
+  const teamBPlayers = players.filter(p => p.team === 'B')
+
+  const correct = turnHistory.filter(h => h.result === 'correct').length
+  const skipped = turnHistory.filter(h => h.result === 'skip').length
+  const failed = turnHistory.filter(h => h.result === 'fail').length
+  const isLastTurn = currentRound === rounds && currentTeam === 'B'
+  const leading = scoreA > scoreB ? 'A' : scoreB > scoreA ? 'B' : null
+
+  const handleNext = () => {
+    if (isLastTurn) {
+      // Save to history
+      storage.saveSession({
+        id: Date.now().toString(),
+        partyName,
+        date: new Date().toLocaleDateString('en-IN'),
+        players,
+        game: 'Dumb Charades',
+        scoreA,
+        scoreB,
+        winner: scoreA > scoreB ? 'Team A' : scoreB > scoreA ? 'Team B' : 'Tie',
+      })
+      nav('charades-winner')
+    } else {
+      nextTurn(teamAPlayers, teamBPlayers)
+      nav('charades-pass')
+    }
+  }
+
+  return (
+    <div style={{ padding: '30px 20px 20px' }}>
+      <div style={{ display: 'inline-block', background: 'rgba(124,58,237,0.2)', color: 'var(--purple-light)', borderRadius: 20, padding: '6px 16px', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
+        Team {currentTeam}'s Turn Complete!
+      </div>
+
+      <h2 style={{ fontSize: 32, marginBottom: 4 }}>Scoreboard</h2>
+      <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 20 }}>
+        {leading ? `Team ${leading} leads with ${Math.max(scoreA,scoreB)} pts` : "It's a tie!"}
+      </p>
+
+      {[{team:'A',score:scoreA},{team:'B',score:scoreB}].map(({team,score}) => (
+        <div key={team} style={{
+          background: (leading===team) ? 'rgba(124,58,237,0.1)' : 'var(--card)',
+          border: `1px solid ${leading===team?'rgba(124,58,237,0.4)':'var(--border2)'}`,
+          borderRadius: 16, padding: '16px 20px', display: 'flex', alignItems: 'center', marginBottom: 10,
+        }}>
+          <div style={{ flex: 1, fontWeight: 700, fontSize: 16 }}>Team {team}</div>
+          <div style={{ fontSize: 36, fontFamily: 'Syne', fontWeight: 900, color: leading===team?'var(--purple-light)':'var(--text)' }}>{score}</div>
+          {leading === team && <div style={{ marginLeft: 8, fontSize: 20 }}>🏆</div>}
+        </div>
+      ))}
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, margin: '16px 0' }}>
+        {[{num:correct,label:'Correct',color:'var(--green)'},{num:skipped,label:'Skipped',color:'var(--gold)'},{num:failed,label:'Failed',color:'var(--red)'}].map(s => (
+          <div key={s.label} style={{ background: 'var(--card)', borderRadius: 12, padding: '12px 8px', textAlign: 'center', border: '1px solid var(--border2)' }}>
+            <div style={{ fontSize: 28, fontFamily: 'Syne', fontWeight: 900, color: s.color }}>{s.num}</div>
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div onClick={() => setHistOpen(!histOpen)} style={{ background: 'var(--card)', borderRadius: 14, padding: '14px 16px', display: 'flex', alignItems: 'center', cursor: 'pointer', border: '1px solid var(--border2)', marginBottom: 8 }}>
+        <div style={{ flex: 1, fontWeight: 600, fontSize: 14 }}>Team {currentTeam}'s Movies</div>
+        <span style={{ color: 'var(--muted)', transition: 'transform 0.3s', transform: histOpen?'rotate(180deg)':'none' }}>▼</span>
+      </div>
+
+      {histOpen && (
+        <div style={{ padding: '4px 4px 12px' }}>
+          {turnHistory.map((h, i) => {
+            const color = h.result==='correct'?'var(--green)':h.result==='skip'?'var(--gold)':'var(--red)'
+            const icon = h.result==='correct'?'✓':h.result==='skip'?'⏭':'✗'
+            return (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 4px', fontSize: 13, color: 'var(--muted2)' }}>
+                <div style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                <span style={{ color }}>{icon}</span> {h.movie}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <button className="btn btn-primary" style={{ marginTop: 8 }} onClick={handleNext}>
+        {isLastTurn ? '🏆 See Final Results' : 'Next →'}
+      </button>
+    </div>
+  )
+}

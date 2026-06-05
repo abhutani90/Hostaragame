@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Party Host Helper 🎉</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a12;
+    --surface: #13131f;
+    --card: #1a1a2e;
+    --purple: #7c3aed;
+    --purple-light: #a855f7;
+    --pink: #ec4899;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 { font-family: 'Syne', sans-serif; }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; padding-bottom: 80px; }
+  .screen.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: rgba(13,13,20,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; z-index: 100; padding: 8px 0 12px;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 4px; cursor: pointer; padding: 4px;
+    font-size: 11px; color: var(--muted); transition: color 0.2s;
+  }
+  .nav-item.active { color: var(--purple-light); }
+  .nav-item .icon { font-size: 22px; }
+
+  /* HOME */
+  .home-header {
+    padding: 50px 20px 20px;
+    background: linear-gradient(180deg, rgba(124,58,237,0.15) 0%, transparent 100%);
+  }
+  .home-header h1 { font-size: 28px; line-height: 1.2; }
+  .home-header p { color: var(--muted); margin-top: 6px; font-size: 15px; }
+  .home-header .emoji { font-size: 40px; margin-bottom: 10px; display: block; }
+
+  .section-label {
+    padding: 20px 20px 10px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 2px; color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* FEATURED CARD */
+  .featured-card {
+    margin: 0 20px;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    border-radius: 20px; padding: 20px;
+    cursor: pointer; position: relative; overflow: hidden;
+  }
+  .featured-card::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 150px; height: 150px;
+    background: rgba(255,255,255,0.1); border-radius: 50%;
+  }
+  .featured-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.2); border-radius: 20px;
+    padding: 4px 10px; font-size: 11px; font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .featured-card h2 { font-size: 26px; margin-bottom: 6px; }
+  .featured-card p { font-size: 14px; opacity: 0.85; margin-bottom: 16px; }
+  .play-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: white; color: #7c3aed;
+    border-radius: 30px; padding: 10px 20px;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+    border: none; font-family: 'DM Sans', sans-serif;
+  }
+
+  /* GAME GRID */
+  .games-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px; }
+  .game-card {
+    background: var(--card); border-radius: 16px;
+    padding: 16px; cursor: pointer; position: relative;
+    border: 1px solid var(--border); transition: transform 0.2s;
+  }
+  .game-card:active { transform: scale(0.97); }
+  .game-card.available { border-color: rgba(124,58,237,0.3); cursor: pointer; }
+  .game-card.locked { opacity: 0.6; }
+  .game-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+  .game-card h3 { font-size: 14px; margin-bottom: 4px; }
+  .game-card p { font-size: 11px; color: var(--muted); }
+  .game-badge {
+    margin-top: 8px; display: inline-block;
+    padding: 3px 8px; border-radius: 20px;
+    font-size: 10px; font-weight: 600;
+  }
+  .badge-available { background: rgba(124,58,237,0.2); color: var(--purple-light); }
+  .badge-soon { background: rgba(148,163,184,0.1); color: var(--muted); }
+  .lock-icon { position: absolute; top: 12px; right: 12px; font-size: 14px; opacity: 0.4; }
+
+  /* BUTTONS */
+  .btn {
+    width: 100%; padding: 16px; border-radius: 14px;
+    font-size: 16px; font-weight: 600; border: none;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s; display: flex; align-items: center;
+    justify-content: center; gap: 8px;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; }
+  .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .btn-success { background: var(--green); color: white; }
+  .btn-danger { background: var(--red); color: white; }
+  .btn:active { transform: scale(0.98); }
+
+  /* PAGE HEADER */
+  .page-header {
+    padding: 50px 20px 20px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .back-btn {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 18px; flex-shrink: 0;
+  }
+  .page-header h2 { font-size: 22px; }
+
+  /* DUMB CHARADES SETUP */
+  .setup-section { padding: 0 20px 16px; }
+  .setup-section h3 {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px;
+  }
+  .option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .option-card {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 14px; padding: 14px; cursor: pointer;
+    transition: all 0.2s; text-align: center;
+  }
+  .option-card.selected { border-color: var(--purple); background: rgba(124,58,237,0.15); }
+  .option-card .opt-icon { font-size: 24px; margin-bottom: 6px; }
+  .option-card .opt-name { font-size: 13px; font-weight: 600; }
+  .option-card .opt-count { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .timer-row { display: flex; gap: 8px; }
+  .timer-btn {
+    flex: 1; padding: 12px; border-radius: 12px;
+    background: var(--card); border: 2px solid var(--border);
+    color: var(--text); font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .timer-btn.selected { border-color: var(--purple); background: rgba(124,58,237,0.15); color: var(--purple-light); }
+
+  .counter-row {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--card); border-radius: 14px; padding: 16px;
+  }
+  .counter-btn {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .counter-val { flex: 1; text-align: center; font-size: 28px; font-family: 'Syne', sans-serif; }
+
+  /* PLAYERS SETUP */
+  .player-input-row {
+    display: flex; gap: 8px; margin-bottom: 8px;
+  }
+  .player-input {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px;
+    color: var(--text); font-size: 15px; font-family: 'DM Sans', sans-serif;
+    outline: none;
+  }
+  .player-input:focus { border-color: var(--purple); }
+  .add-btn {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--purple); border: none; color: white;
+    font-size: 22px; cursor: pointer;
+  }
+  .team-section { margin-bottom: 16px; }
+  .team-label {
+    font-size: 12px; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--purple-light);
+    margin-bottom: 8px; padding: 0 4px;
+  }
+  .player-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px;
+    font-size: 13px; margin: 4px;
+  }
+  .chip-remove { cursor: pointer; color: var(--muted); font-size: 16px; }
+
+  /* GAME PLAY */
+  .game-play { padding: 16px 20px; }
+  .game-hud {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 20px;
+  }
+  .hud-pill {
+    background: var(--card); border-radius: 20px;
+    padding: 6px 14px; font-size: 13px; font-weight: 600;
+  }
+  .hud-pill.active { background: rgba(124,58,237,0.3); color: var(--purple-light); }
+  .hud-spacer { flex: 1; }
+
+  .pass-card {
+    background: var(--card); border-radius: 20px; padding: 24px;
+    text-align: center; margin: 20px 0; border: 1px solid var(--border);
+  }
+  .pass-card .big-letter {
+    width: 100px; height: 100px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; font-family: 'Syne', sans-serif;
+    margin: 0 auto 16px;
+  }
+  .pass-card h2 { font-size: 24px; margin-bottom: 6px; }
+  .pass-card p { color: var(--muted); font-size: 14px; }
+  .team-members { margin-top: 12px; font-size: 13px; color: var(--muted); }
+
+  /* REVEAL */
+  .reveal-card {
+    background: var(--card); border-radius: 20px; padding: 40px 24px;
+    text-align: center; margin: 20px 0; cursor: pointer;
+    border: 1px solid var(--border); transition: all 0.3s;
+  }
+  .reveal-card:active { transform: scale(0.98); }
+  .reveal-icon { font-size: 48px; margin-bottom: 16px; }
+  .reveal-card h2 { font-size: 22px; margin-bottom: 8px; }
+  .reveal-card p { color: var(--muted); font-size: 14px; }
+  .movie-revealed {
+    background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(236,72,153,0.2));
+    border-color: rgba(124,58,237,0.4);
+  }
+  .movie-title { font-size: 28px; font-family: 'Syne', sans-serif; }
+  .movie-title span { color: var(--purple-light); }
+
+  /* TIMER */
+  .timer-display {
+    width: 160px; height: 160px; margin: 20px auto;
+    position: relative; display: flex; align-items: center; justify-content: center;
+  }
+  .timer-svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+  .timer-circle-bg { fill: none; stroke: var(--card); stroke-width: 8; }
+  .timer-circle { fill: none; stroke: var(--green); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.5s; }
+  .timer-num { font-size: 48px; font-family: 'Syne', sans-serif; text-align: center; }
+  .timer-label { font-size: 12px; color: var(--muted); text-align: center; margin-top: 4px; }
+
+  .actor-bar {
+    background: var(--card); border-radius: 14px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  }
+  .actor-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--purple); display: flex; align-items: center;
+    justify-content: center; font-size: 16px; font-weight: 700;
+  }
+  .actor-name { font-weight: 600; }
+  .actor-sub { font-size: 12px; color: var(--muted); }
+  .skip-badge {
+    margin-left: auto; padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .skip-available { background: rgba(245,158,11,0.2); color: var(--gold); }
+  .skip-used { background: rgba(239,68,68,0.2); color: var(--red); }
+
+  .movie-prompt { text-align: center; margin: 10px 0 16px; }
+  .movie-prompt .label { font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .movie-name { font-size: 26px; font-family: 'Syne', sans-serif; }
+  .movie-name .w1 { color: var(--purple-light); }
+  .movie-name .w2 { color: var(--pink); }
+
+  .action-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .action-btn {
+    padding: 16px; border-radius: 14px; border: none;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; display: flex;
+    flex-direction: column; align-items: center; gap: 6px;
+    transition: transform 0.15s;
+  }
+  .action-btn:active { transform: scale(0.95); }
+  .btn-fail { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .btn-correct { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+  .action-btn .btn-icon { font-size: 24px; }
+  .skip-action {
+    width: 100%; padding: 12px; border-radius: 12px;
+    background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3);
+    color: var(--gold); font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .pause-btn {
+    width: 100%; padding: 10px; background: transparent; border: none;
+    color: var(--muted); font-size: 13px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; margin-top: 6px;
+  }
+
+  /* SCOREBOARD */
+  .score-screen { padding: 20px; }
+  .round-badge {
+    display: inline-block; background: rgba(124,58,237,0.2);
+    color: var(--purple-light); border-radius: 20px;
+    padding: 6px 16px; font-size: 13px; font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .score-title { font-size: 32px; margin-bottom: 6px; }
+  .score-lead { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .score-card {
+    background: var(--card); border-radius: 16px; padding: 16px 20px;
+    display: flex; align-items: center; margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .score-card.leading { border-color: rgba(124,58,237,0.4); background: rgba(124,58,237,0.1); }
+  .score-team { flex: 1; font-size: 16px; font-weight: 600; }
+  .score-pts { font-size: 36px; font-family: 'Syne', sans-serif; }
+  .score-pts.leading { color: var(--purple-light); }
+  .trophy { font-size: 20px; margin-left: 8px; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 16px 0; }
+  .stat-box {
+    background: var(--card); border-radius: 12px; padding: 12px;
+    text-align: center; border: 1px solid var(--border);
+  }
+  .stat-num { font-size: 28px; font-family: 'Syne', sans-serif; }
+  .stat-num.green { color: var(--green); }
+  .stat-num.gold { color: var(--gold); }
+  .stat-num.red { color: var(--red); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .history-toggle {
+    background: var(--card); border-radius: 14px; padding: 14px 16px;
+    display: flex; align-items: center; cursor: pointer;
+    border: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .history-toggle h4 { flex: 1; font-size: 14px; }
+  .history-items { padding: 0 4px 12px; }
+  .history-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0; font-size: 13px;
+  }
+  .hist-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* CARD GAME VARIATION */
+  .variation-hero {
+    padding: 40px 20px 20px; text-align: center;
+  }
+  .variation-hero .hero-icon { font-size: 60px; margin-bottom: 10px; }
+  .variation-hero h1 { font-size: 28px; margin-bottom: 6px; }
+  .variation-hero p { color: var(--muted); font-size: 15px; }
+
+  .game-selector { padding: 0 20px 16px; }
+  .game-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .game-tab {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .game-tab.active { background: var(--purple); border-color: var(--purple); color: white; }
+
+  .difficulty-row { display: flex; gap: 8px; padding: 0 20px 16px; }
+  .diff-btn {
+    flex: 1; padding: 10px; border-radius: 12px;
+    background: var(--card); border: 2px solid var(--border);
+    color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .diff-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245,158,11,0.1); }
+
+  .generate-area { padding: 0 20px; }
+  .variation-card {
+    background: var(--card); border-radius: 20px; padding: 28px 24px;
+    text-align: center; border: 1px solid var(--border);
+    margin-bottom: 16px; min-height: 180px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: all 0.4s;
+  }
+  .variation-card.revealed {
+    background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(236,72,153,0.15));
+    border-color: rgba(124,58,237,0.4);
+  }
+  .var-icon { font-size: 40px; margin-bottom: 12px; }
+  .var-title { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--purple-light); margin-bottom: 8px; }
+  .var-rule { font-size: 20px; font-family: 'Syne', sans-serif; line-height: 1.4; }
+  .var-desc { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .var-tap { color: var(--muted); font-size: 14px; }
+
+  .generate-btn {
+    width: 100%; padding: 18px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    border: none; color: white; font-size: 18px; font-weight: 700;
+    cursor: pointer; font-family: 'Syne', sans-serif;
+    transition: all 0.2s; display: flex; align-items: center;
+    justify-content: center; gap: 10px;
+  }
+  .generate-btn:active { transform: scale(0.97); }
+
+  .var-history { padding: 16px 20px 0; }
+  .var-history h3 { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .var-chip {
+    display: inline-block; background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px; font-size: 12px;
+    margin: 4px; color: var(--muted);
+  }
+
+  /* PLAYBOOK */
+  .playbook-header { padding: 50px 20px 20px; }
+  .playbook-header h1 { font-size: 28px; margin-bottom: 4px; }
+  .playbook-header p { color: var(--muted); font-size: 15px; }
+
+  .playbook-tabs { display: flex; gap: 8px; padding: 0 20px 16px; overflow-x: auto; }
+  .pb-tab {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .pb-tab.active { background: var(--purple); border-color: var(--purple); color: white; }
+
+  .rule-card {
+    margin: 0 20px 12px; background: var(--card);
+    border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .rule-header {
+    padding: 16px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+  }
+  .rule-emoji { font-size: 28px; }
+  .rule-info { flex: 1; }
+  .rule-info h3 { font-size: 16px; margin-bottom: 2px; }
+  .rule-info p { font-size: 12px; color: var(--muted); }
+  .rule-arrow { transition: transform 0.3s; color: var(--muted); }
+  .rule-arrow.open { transform: rotate(180deg); }
+  .rule-body { padding: 0 16px; max-height: 0; overflow: hidden; transition: max-height 0.4s ease, padding 0.3s; }
+  .rule-body.open { max-height: 600px; padding: 0 16px 16px; }
+  .rule-step {
+    display: flex; gap: 12px; margin-bottom: 12px;
+  }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(124,58,237,0.2); color: var(--purple-light);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+  .step-text { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .rule-tip {
+    background: rgba(245,158,11,0.1); border-left: 3px solid var(--gold);
+    border-radius: 0 8px 8px 0; padding: 10px 12px;
+    font-size: 13px; color: var(--gold); margin-top: 8px;
+  }
+
+  /* SPIN */
+  @keyframes spin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.1); } 100% { transform: rotate(360deg) scale(1); } }
+  .spinning { animation: spin 0.6s ease; }
+
+  /* WINNER */
+  .winner-screen { padding: 40px 20px; text-align: center; }
+  .winner-emoji { font-size: 80px; margin-bottom: 20px; animation: bounce 0.6s ease infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+  .winner-title { font-size: 36px; margin-bottom: 8px; }
+  .winner-sub { color: var(--muted); font-size: 16px; margin-bottom: 30px; }
+  .final-scores { margin-bottom: 24px; }
+
+  .hidden { display: none !important; }
+  .mt-16 { margin-top: 16px; }
+  .px-20 { padding: 0 20px; }
+</style>
+</head>
+<body>
+
+<!-- ===== HOME SCREEN ===== -->
+<div id="screen-home" class="screen active">
+  <div class="home-header">
+    <span class="emoji">🎉</span>
+    <h1>Party Host<br>Helper</h1>
+    <p>Games for every gathering</p>
+  </div>
+
+  <div class="section-label">⚡ Available Now</div>
+
+  <div class="featured-card" onclick="showDCSetup()">
+    <div class="featured-badge">⚡ FEATURED</div>
+    <h2>Dumb Charades</h2>
+    <p>Act out movies silently. Make your team guess!</p>
+    <button class="play-btn">▶ PLAY NOW</button>
+  </div>
+
+  <div style="padding: 16px 20px 0;">
+    <div class="game-card available" onclick="showCardGame()" style="background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(239,68,68,0.1)); border-color: rgba(245,158,11,0.3);">
+      <span class="game-icon">🃏</span>
+      <h3>Card Game Variations</h3>
+      <p>Random twists for Teen Patti, Rummy & more!</p>
+      <span class="game-badge badge-available">PLAY NOW</span>
+    </div>
+  </div>
+
+  <div class="section-label">🔒 Coming Soon</div>
+  <div class="games-grid">
+    <div class="game-card locked">
+      <span class="lock-icon">🔒</span>
+      <span class="game-icon">🎵</span>
+      <h3>Song Acting</h3>
+      <p>Hum the tune!</p>
+      <span class="game-badge badge-soon">COMING SOON</span>
+    </div>
+    <div class="game-card locked">
+      <span class="lock-icon">🔒</span>
+      <span class="game-icon">🕵️</span>
+      <h3>Secret Imposter</h3>
+      <p>Find the spy!</p>
+      <span class="game-badge badge-soon">COMING SOON</span>
+    </div>
+    <div class="game-card locked">
+      <span class="lock-icon">🔒</span>
+      <span class="game-icon">🎨</span>
+      <h3>Drawing Challenge</h3>
+      <p>Draw & guess!</p>
+      <span class="game-badge badge-soon">COMING SOON</span>
+    </div>
+    <div class="game-card locked">
+      <span class="lock-icon">🔒</span>
+      <span class="game-icon">🔄</span>
+      <h3>Reverse Charades</h3>
+      <p>All team acts!</p>
+      <span class="game-badge badge-soon">COMING SOON</span>
+    </div>
+    <div class="game-card locked">
+      <span class="lock-icon">🔒</span>
+      <span class="game-icon">🎬</span>
+      <h3>Guess The Movie</h3>
+      <p>Emoji clues!</p>
+      <span class="game-badge badge-soon">COMING SOON</span>
+    </div>
+    <div class="game-card locked">
+      <span class="lock-icon">🔒</span>
+      <span class="game-icon">🎲</span>
+      <h3>Truth or Dare</h3>
+      <p>Spicy fun!</p>
+      <span class="game-badge badge-soon">COMING SOON</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DUMB CHARADES SETUP ===== -->
+<div id="screen-dc-setup" class="screen">
+  <div class="page-header">
+    <div class="back-btn" onclick="goHome()">←</div>
+    <div>
+      <h2>Dumb Charades</h2>
+      <p style="font-size:13px;color:var(--muted)">Configure your game</p>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <h3>🎬 Movie Category</h3>
+    <div class="option-grid" id="category-grid">
+      <div class="option-card selected" onclick="selectCategory(this,'bollywood')">
+        <div class="opt-icon">🎭</div>
+        <div class="opt-name">Bollywood</div>
+        <div class="opt-count">500+ movies</div>
+      </div>
+      <div class="option-card" onclick="selectCategory(this,'hollywood')">
+        <div class="opt-icon">⭐</div>
+        <div class="opt-name">Hollywood</div>
+        <div class="opt-count">460+ movies</div>
+      </div>
+      <div class="option-card" onclick="selectCategory(this,'southindian')">
+        <div class="opt-icon">🎥</div>
+        <div class="opt-name">South Indian</div>
+        <div class="opt-count">280+ movies</div>
+      </div>
+      <div class="option-card" onclick="selectCategory(this,'mixed')">
+        <div class="opt-icon">🌈</div>
+        <div class="opt-name">Mixed</div>
+        <div class="opt-count">1200+ movies</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <h3>⏱ Timer Duration</h3>
+    <div class="timer-row">
+      <button class="timer-btn" onclick="selectTimer(this,30)">30 sec</button>
+      <button class="timer-btn selected" onclick="selectTimer(this,60)">60 sec</button>
+      <button class="timer-btn" onclick="selectTimer(this,90)">90 sec</button>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <h3>🔄 Rounds Per Team</h3>
+    <div class="counter-row">
+      <button class="counter-btn" onclick="changeRounds(-1)">−</button>
+      <div class="counter-val" id="rounds-val">3</div>
+      <button class="counter-btn" onclick="changeRounds(1)">+</button>
+    </div>
+  </div>
+
+  <div class="px-20 mt-16">
+    <button class="btn btn-primary" onclick="showPlayerSetup()">Next: Add Players →</button>
+  </div>
+</div>
+
+<!-- ===== PLAYER SETUP ===== -->
+<div id="screen-players" class="screen">
+  <div class="page-header">
+    <div class="back-btn" onclick="showDCSetup()">←</div>
+    <div>
+      <h2>Add Players</h2>
+      <p style="font-size:13px;color:var(--muted)">Divide into 2 teams</p>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <h3>👤 Add Player Name</h3>
+    <div class="player-input-row">
+      <input class="player-input" id="player-input" placeholder="Enter name..." onkeypress="if(event.key==='Enter')addPlayer()">
+      <button class="add-btn" onclick="addPlayer()">+</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button class="btn btn-secondary" style="font-size:13px;padding:10px;" onclick="addToTeam('A')">+ Team A</button>
+      <button class="btn btn-secondary" style="font-size:13px;padding:10px;" onclick="addToTeam('B')">+ Team B</button>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <div class="team-section">
+      <div class="team-label">🟣 Team A</div>
+      <div id="team-a-chips"></div>
+    </div>
+    <div class="team-section">
+      <div class="team-label" style="color:#ec4899;">🔴 Team B</div>
+      <div id="team-b-chips"></div>
+    </div>
+  </div>
+
+  <div class="px-20">
+    <button class="btn btn-primary" onclick="startGame()">Let's Party! 🎉</button>
+  </div>
+</div>
+
+<!-- ===== PASS PHONE ===== -->
+<div id="screen-pass" class="screen">
+  <div style="padding:50px 20px 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <div class="hud-pill" id="pass-round">Round 1 of 3</div>
+      <div style="display:flex;gap:8px;">
+        <div class="hud-pill" id="pass-ta">Team A: 0</div>
+        <div class="hud-pill" id="pass-tb">Team B: 0</div>
+      </div>
+    </div>
+    <div class="pass-card">
+      <div class="big-letter" id="pass-letter">A</div>
+      <h2 id="pass-team">Team A</h2>
+      <p>It's your turn to act!</p>
+      <div style="margin:16px 0;padding:16px;background:var(--surface);border-radius:12px;">
+        <div style="font-size:24px;margin-bottom:8px;">📱</div>
+        <div style="font-weight:600;">Pass the phone to <span id="pass-actor" style="color:var(--purple-light);">Player</span></div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;">Don't let anyone else peek!</div>
+      </div>
+      <div class="team-members" id="pass-members">Team: ...</div>
+    </div>
+    <button class="btn btn-primary" id="pass-btn" onclick="showReveal()">I'm Ready →</button>
+  </div>
+</div>
+
+<!-- ===== REVEAL ===== -->
+<div id="screen-reveal" class="screen">
+  <div style="padding:50px 20px 20px;">
+    <div style="display:flex;gap:8px;margin-bottom:24px;align-items:center;">
+      <div class="hud-pill">Round <span id="rev-round">1/3</span></div>
+      <div class="hud-pill active" id="rev-team">Team A</div>
+      <div class="hud-pill" style="margin-left:auto;" id="rev-pts">0 pts</div>
+    </div>
+    <div style="text-align:center;margin-bottom:8px;font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;">
+      🎬 <span id="rev-actor-name">Actor</span>'s Movie
+    </div>
+    <div class="reveal-card" id="reveal-card" onclick="revealMovie()">
+      <div class="reveal-icon">👁️</div>
+      <h2>Tap to Reveal</h2>
+      <p>Make sure nobody else is watching</p>
+    </div>
+    <button class="btn btn-primary" id="start-act-btn" onclick="startActing()" style="display:none;">▶ Start Acting!</button>
+  </div>
+</div>
+
+<!-- ===== ACTING ===== -->
+<div id="screen-acting" class="screen">
+  <div class="game-play">
+    <div class="game-hud">
+      <div class="hud-pill" id="act-team">Team A</div>
+      <div class="hud-pill active" id="act-round">Rnd 1/3</div>
+      <div class="hud-spacer"></div>
+      <div class="hud-pill" id="act-score">Score 0</div>
+    </div>
+    <div class="actor-bar">
+      <div class="actor-avatar" id="act-avatar">A</div>
+      <div>
+        <div class="actor-name" id="act-name">Actor</div>
+        <div class="actor-sub">is acting</div>
+      </div>
+      <div class="skip-badge skip-available" id="skip-badge">1 skip left</div>
+    </div>
+    <div class="timer-display">
+      <svg class="timer-svg" width="160" height="160" viewBox="0 0 160 160">
+        <circle class="timer-circle-bg" cx="80" cy="80" r="72"/>
+        <circle class="timer-circle" id="timer-arc" cx="80" cy="80" r="72" stroke-dasharray="452" stroke-dashoffset="0"/>
+      </svg>
+      <div>
+        <div class="timer-num" id="timer-num">60</div>
+        <div class="timer-label">SECONDS</div>
+      </div>
+    </div>
+    <div class="movie-prompt">
+      <div class="label">Act This Movie</div>
+      <div class="movie-name" id="act-movie">Movie Name</div>
+    </div>
+    <div class="action-btns">
+      <button class="action-btn btn-fail" onclick="markResult('fail')">
+        <span class="btn-icon">✗</span> Failed
+      </button>
+      <button class="action-btn btn-correct" onclick="markResult('correct')">
+        <span class="btn-icon">✓</span> Correct!
+      </button>
+    </div>
+    <button class="skip-action" id="skip-btn" onclick="skipMovie()">⏭ Skip Movie</button>
+    <button class="pause-btn" onclick="togglePause()" id="pause-btn">⏸ Pause Timer</button>
+  </div>
+</div>
+
+<!-- ===== ROUND SCORE ===== -->
+<div id="screen-round-score" class="screen">
+  <div class="score-screen">
+    <div class="round-badge" id="rs-badge">Team A's Turn Complete!</div>
+    <div class="score-title">Scoreboard</div>
+    <div class="score-lead" id="rs-lead">Team A leads!</div>
+
+    <div class="score-card leading" id="rs-card-a">
+      <div class="score-team">Team A</div>
+      <div class="score-pts leading" id="rs-pts-a">0</div>
+      <div class="trophy">🏆</div>
+    </div>
+    <div class="score-card" id="rs-card-b">
+      <div class="score-team">Team B</div>
+      <div class="score-pts" id="rs-pts-b">0</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num green" id="rs-correct">0</div>
+        <div class="stat-label">Correct</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num gold" id="rs-skipped">0</div>
+        <div class="stat-label">Skipped</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num red" id="rs-failed">0</div>
+        <div class="stat-label">Failed</div>
+      </div>
+    </div>
+
+    <div class="history-toggle" onclick="toggleHistory()">
+      <h4 id="hist-title">This Turn's Movies</h4>
+      <span id="hist-arrow">▼</span>
+    </div>
+    <div id="history-items" class="history-items hidden">
+    </div>
+
+    <button class="btn btn-primary mt-16" id="next-btn" onclick="nextTurn()">Next →</button>
+  </div>
+</div>
+
+<!-- ===== WINNER ===== -->
+<div id="screen-winner" class="screen">
+  <div class="winner-screen">
+    <div class="winner-emoji">🏆</div>
+    <div class="winner-title" id="winner-title">Team A Wins!</div>
+    <div class="winner-sub" id="winner-sub">Amazing game!</div>
+    <div class="final-scores">
+      <div class="score-card leading">
+        <div class="score-team" id="w-team-a">Team A</div>
+        <div class="score-pts leading" id="w-pts-a">0</div>
+        <div class="trophy">🏆</div>
+      </div>
+      <div class="score-card" style="margin-top:10px;">
+        <div class="score-team" id="w-team-b">Team B</div>
+        <div class="score-pts" id="w-pts-b">0</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="goHome()">🏠 Back to Home</button>
+    <button class="btn btn-secondary mt-16" onclick="showDCSetup()" style="margin-top:12px;">🔄 Play Again</button>
+  </div>
+</div>
+
+<!-- ===== CARD GAME VARIATIONS ===== -->
+<div id="screen-cardgame" class="screen">
+  <div class="page-header">
+    <div class="back-btn" onclick="goHome()">←</div>
+    <div>
+      <h2>Card Game Variations</h2>
+      <p style="font-size:13px;color:var(--muted)">Random twists every round!</p>
+    </div>
+  </div>
+
+  <div class="game-selector">
+    <div class="game-tabs" id="game-tabs">
+      <button class="game-tab active" onclick="selectGame(this,'teenpatti')">🃏 Teen Patti</button>
+      <button class="game-tab" onclick="selectGame(this,'rummy')">🀄 Rummy</button>
+      <button class="game-tab" onclick="selectGame(this,'bluff')">🎭 Bluff</button>
+      <button class="game-tab" onclick="selectGame(this,'andarbahar')">🎯 Andar Bahar</button>
+    </div>
+  </div>
+
+  <div class="setup-section">
+    <h3>🔥 Difficulty</h3>
+    <div class="difficulty-row">
+      <button class="diff-btn active" onclick="selectDiff(this,'mild')">😊 Mild</button>
+      <button class="diff-btn" onclick="selectDiff(this,'spicy')">🌶️ Spicy</button>
+      <button class="diff-btn" onclick="selectDiff(this,'wild')">🔥 Wild</button>
+    </div>
+  </div>
+
+  <div class="generate-area">
+    <div class="variation-card" id="var-card">
+      <div class="var-tap">🎲 Tap below to generate a variation!</div>
+    </div>
+    <button class="generate-btn" onclick="generateVariation()">
+      🎲 Generate Variation!
+    </button>
+  </div>
+
+  <div class="var-history" id="var-history" style="display:none;">
+    <h3>Previous Rounds</h3>
+    <div id="var-chips"></div>
+  </div>
+</div>
+
+<!-- ===== PLAYBOOK ===== -->
+<div id="screen-playbook" class="screen">
+  <div class="playbook-header">
+    <h1>📖 Playbook</h1>
+    <p>How to play every game</p>
+  </div>
+
+  <div class="playbook-tabs">
+    <button class="pb-tab active" onclick="selectPBTab(this,'charades')">🎭 Charades</button>
+    <button class="pb-tab" onclick="selectPBTab(this,'teenpatti')">🃏 Teen Patti</button>
+    <button class="pb-tab" onclick="selectPBTab(this,'rummy')">🀄 Rummy</button>
+    <button class="pb-tab" onclick="selectPBTab(this,'bluff')">🎭 Bluff</button>
+  </div>
+
+  <!-- Charades Rules -->
+  <div id="pb-charades">
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">🎯</div>
+        <div class="rule-info"><h3>Objective</h3><p>Act out movies without speaking</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">1</div><div class="step-text">Divide players into 2 teams — Team A and Team B</div></div>
+        <div class="rule-step"><div class="step-num">2</div><div class="step-text">One player from the acting team gets a secret movie name on the phone</div></div>
+        <div class="rule-step"><div class="step-num">3</div><div class="step-text">They must act it out silently — no speaking, mouthing, or pointing at objects</div></div>
+        <div class="rule-step"><div class="step-num">4</div><div class="step-text">Their team must guess the movie within the time limit</div></div>
+        <div class="rule-tip">💡 Tip: Show number of words with fingers first!</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">⏭️</div>
+        <div class="rule-info"><h3>Skip Rule</h3><p>Each team gets 1 skip per turn</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">1</div><div class="step-text">Each team gets exactly 1 skip per turn</div></div>
+        <div class="rule-step"><div class="step-num">2</div><div class="step-text">Skipped movies won't repeat during the party</div></div>
+        <div class="rule-step"><div class="step-num">3</div><div class="step-text">Use it wisely — very tough movies only!</div></div>
+        <div class="rule-tip">💡 Skipped movies are tracked in the history</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">🏆</div>
+        <div class="rule-info"><h3>Scoring</h3><p>Points for correct guesses</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">✓</div><div class="step-text">Correct guess = +1 point for your team</div></div>
+        <div class="rule-step"><div class="step-num">✗</div><div class="step-text">Failed or time's up = 0 points</div></div>
+        <div class="rule-step"><div class="step-num">⏭</div><div class="step-text">Skip = no points, move to next movie</div></div>
+        <div class="rule-tip">💡 Team with most points after all rounds wins!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teen Patti Rules -->
+  <div id="pb-teenpatti" style="display:none;">
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">🎯</div>
+        <div class="rule-info"><h3>Objective</h3><p>Best 3-card hand wins the pot</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">1</div><div class="step-text">Each player gets 3 cards face down</div></div>
+        <div class="rule-step"><div class="step-num">2</div><div class="step-text">Players bet in turns — you can play blind or seen</div></div>
+        <div class="rule-step"><div class="step-num">3</div><div class="step-text">Best hand at showdown wins the entire pot</div></div>
+        <div class="rule-tip">💡 Use the Variation Generator for exciting twists each round!</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">🃏</div>
+        <div class="rule-info"><h3>Hand Rankings</h3><p>From best to worst</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">1</div><div class="step-text">🔱 Trail/Set — Three of a kind (AAA is best)</div></div>
+        <div class="rule-step"><div class="step-num">2</div><div class="step-text">♠ Pure Sequence — Three consecutive same suit</div></div>
+        <div class="rule-step"><div class="step-num">3</div><div class="step-text">🔢 Sequence/Run — Three consecutive any suit</div></div>
+        <div class="rule-step"><div class="step-num">4</div><div class="step-text">♥ Color/Flush — Three same suit</div></div>
+        <div class="rule-step"><div class="step-num">5</div><div class="step-text">👫 Pair — Two of a kind</div></div>
+        <div class="rule-step"><div class="step-num">6</div><div class="step-text">📊 High Card — Highest card wins</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rummy Rules -->
+  <div id="pb-rummy" style="display:none;">
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">🎯</div>
+        <div class="rule-info"><h3>Objective</h3><p>Form valid sets and sequences</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">1</div><div class="step-text">Each player gets 13 cards</div></div>
+        <div class="rule-step"><div class="step-num">2</div><div class="step-text">Draw and discard cards each turn</div></div>
+        <div class="rule-step"><div class="step-num">3</div><div class="step-text">First to form valid sets and sequences wins</div></div>
+        <div class="rule-tip">💡 Must have at least 2 sequences — one must be pure!</div>
+      </div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">📋</div>
+        <div class="rule-info"><h3>Valid Combinations</h3><p>Sets and sequences explained</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">S</div><div class="step-text">Pure Sequence — 3+ consecutive cards, same suit, no joker</div></div>
+        <div class="rule-step"><div class="step-num">I</div><div class="step-text">Impure Sequence — consecutive cards with joker substitution</div></div>
+        <div class="rule-step"><div class="step-num">T</div><div class="step-text">Set/Triplet — 3 or 4 cards of same value, different suits</div></div>
+        <div class="rule-tip">💡 Joker can substitute any card in impure sequences and sets</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bluff Rules -->
+  <div id="pb-bluff" style="display:none;">
+    <div class="rule-card">
+      <div class="rule-header" onclick="toggleRule(this)">
+        <div class="rule-emoji">🎯</div>
+        <div class="rule-info"><h3>Objective</h3><p>Get rid of all your cards!</p></div>
+        <div class="rule-arrow">▼</div>
+      </div>
+      <div class="rule-body">
+        <div class="rule-step"><div class="step-num">1</div><div class="step-text">All cards are dealt to players</div></div>
+        <div class="rule-step"><div class="step-num">2</div><div class="step-text">Players place cards face down claiming they are a specific rank</div></div>
+        <div class="rule-step"><div class="step-num">3</div><div class="step-text">Anyone can challenge — "Bluff!" — and check the cards</div></div>
+        <div class="rule-step"><div class="step-num">4</div><div class="step-text">If bluffing: bluffer takes all cards. If honest: challenger takes all!</div></div>
+        <div class="rule-tip">💡 Best poker face wins! Use the Variation Generator for wild rules!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('home')" id="nav-home">
+    <span class="icon">🏠</span>Home
+  </div>
+  <div class="nav-item" onclick="switchTab('games')" id="nav-games">
+    <span class="icon">🎮</span>Games
+  </div>
+  <div class="nav-item" onclick="switchTab('cardgame')" id="nav-cardgame">
+    <span class="icon">🃏</span>Variations
+  </div>
+  <div class="nav-item" onclick="switchTab('playbook')" id="nav-playbook">
+    <span class="icon">📖</span>Playbook
+  </div>
+</nav>
+
+<script>
+// ===== MOVIE DATA =====
+const movies = {
+  bollywood: ['Dilwale Dulhania Le Jayenge','Kabhi Khushi Kabhie Gham','Devdas','Mughal-E-Azam','Sholay','Lagaan','Dil Chahta Hai','Taare Zameen Par','3 Idiots','PK','Dangal','Bajrangi Bhaijaan','Sultan','Tiger Zinda Hai','War','Pathaan','Jawan','Animal','Rocky Aur Rani Ki Prem Kahani','Brahmāstra','Bhool Bhulaiyaa 2','Sonu Ke Titu Ki Sweety','Mohenjo Daro','Padmaavat','Gully Boy','Uri','Article 15','Andhadhun','Badhaai Ho','Stree','Bala','Good Newwz','Shubh Mangal Zyada Saavdhan','Gulabo Sitabo','Ludo','Shakuntala Devi','Gunjan Saxena','Laxmii','Coolie No.1','Mumbai Saga','Radhe','Bell Bottom','Bhuj','Shershaah','Jersey','Jayeshbhai Jordaar','Doctor G','Govinda Naam Mera','Phone Bhoot','Bhediya','An Action Hero','Cirkus','Pathaan','Tu Jhoothi Main Makkaar','Selfiee','Shazada','Bholaa','Kuttey','Gaslight','Mission Majnu','Faraaz','Pathan'],
+  hollywood: ['Avengers Endgame','The Dark Knight','Inception','Interstellar','The Godfather','Forrest Gump','The Lion King','Titanic','Avatar','Jurassic Park','Home Alone','Die Hard','Speed','The Matrix','Fight Club','Gladiator','Cast Away','Shrek','Finding Nemo','The Incredibles','WALL-E','Up','Toy Story','Frozen','Moana','Coco','Soul','Luca','Turning Red','Encanto','Doctor Strange','Black Panther','Spider-Man No Way Home','Thor Ragnarok','Iron Man','Captain America','Guardians of the Galaxy','Ant-Man','Shang-Chi','Eternals','Jungle Cruise','Free Guy','The Suicide Squad','Venom','Morbius','Uncharted','Ambulance','The Batman','Sonic','Pinocchio'],
+  southindian: ['Bahubali The Beginning','Bahubali The Conclusion','KGF Chapter 1','KGF Chapter 2','Pushpa','RRR','Vikram','Beast','Varisu','Thunivu','PS-1','PS-2','Ponniyin Selvan','Kantara','777 Charlie','Tuck Jagadish','Sarkaru Vaari Paata','Major','Bheemla Nayak','Radhe Shyam','Acharya','Liger','Karthikeya 2','Sita Ramam','Bimbisara','Dasara','Veera Simha Reddy','Waltair Veerayya','Pakka Commercial','Rangamarthanda','Sardar Bhagat Singh','Maidaan','HanuMan','Guntur Kaaram','Eagle','Skanda','Leo','Jailer','Doctor','Master','Mersal','Sarkar','Bigil','Thalapathy 66','Beast Mode'],
+  mixed: []
+};
+movies.mixed = [...movies.bollywood, ...movies.hollywood, ...movies.southindian];
+
+// ===== GAME STATE =====
+let state = {
+  category: 'bollywood',
+  timer: 60,
+  rounds: 3,
+  teamA: [],
+  teamB: [],
+  scoreA: 0,
+  scoreB: 0,
+  currentRound: 1,
+  currentTeam: 'A',
+  actorIndex: { A: 0, B: 0 },
+  skipLeft: { A: true, B: true },
+  currentMovie: '',
+  usedMovies: [],
+  turnHistory: [],
+  timerInterval: null,
+  timeLeft: 60,
+  paused: false,
+  turnCorrect: 0,
+  turnSkipped: 0,
+  turnFailed: 0,
+  historyOpen: false,
+  selectedGame: 'teenpatti',
+  selectedDiff: 'mild',
+  varHistory: [],
+  currentlyActing: false
+};
+
+// ===== VARIATIONS DATA =====
+const variations = {
+  teenpatti: {
+    mild: [
+      { icon: '♥️', rule: 'All Hearts are Jokers', desc: 'Any heart card can be used as any card you want!' },
+      { icon: '👑', rule: 'Aces are Wild', desc: 'Ace of any suit acts as a joker this round' },
+      { icon: '2️⃣', rule: '2s and 5s are Jokers', desc: 'All 2s and 5s are wild cards this round' },
+      { icon: '♠️', rule: 'Spades Double Points', desc: 'Pure spade sequence scores double this round' },
+      { icon: '🔄', rule: 'Lowest Hand Wins', desc: 'This round the worst hand wins the pot!' },
+      { icon: '👁️', rule: 'All Players Play Seen', desc: 'No blind play allowed this round' },
+    ],
+    spicy: [
+      { icon: '🃏', rule: 'Joker Changes Every Turn', desc: 'Host picks a new joker card each betting round' },
+      { icon: '💣', rule: 'King of Spades is Bomb', desc: 'Whoever has K♠ must fold immediately!' },
+      { icon: '🔀', rule: 'Swap One Card', desc: 'After seeing cards, you may swap 1 card with the deck' },
+      { icon: '🎭', rule: 'Color Beats Sequence', desc: 'Flush/Color beats Pure Sequence this round only' },
+      { icon: '⬆️', rule: 'Blind Bets are Double', desc: 'All blind bets are counted as double this round' },
+      { icon: '👥', rule: 'Team Play', desc: 'Left and right neighbors share a hand — best 3 from 6 cards!' },
+    ],
+    wild: [
+      { icon: '🌈', rule: 'All Cards are Jokers!', desc: 'Every card can act as any value — pure chaos round!' },
+      { icon: '🔃', rule: 'Hand Rankings Reversed', desc: 'High Card is best, Trail is worst this round!' },
+      { icon: '🎲', rule: 'Extra Card Round', desc: 'Everyone gets 4 cards, must discard 1 before showdown' },
+      { icon: '🤫', rule: 'Silent Auction', desc: 'No verbal betting — write your bet on paper only!' },
+      { icon: '💥', rule: 'Last Card Flip', desc: 'Everyone flips their last card face up for all to see' },
+      { icon: '🃏', rule: 'Muflis Teen Patti', desc: 'Completely reversed hand rankings! Worst hand wins!' },
+    ]
+  },
+  rummy: {
+    mild: [
+      { icon: '🃏', rule: 'Extra Joker Round', desc: 'Two jokers per deck are active this round' },
+      { icon: '⏱️', rule: 'Speed Rummy', desc: 'Each player has only 30 seconds per turn!' },
+      { icon: '♥️', rule: 'Hearts are Half Points', desc: 'Heart cards count as half points if stuck with them' },
+      { icon: '🔄', rule: 'Open Deck Round', desc: 'Everyone plays with cards face-up on the table!' },
+    ],
+    spicy: [
+      { icon: '❌', rule: 'No Jokers Allowed', desc: 'Play this round without any wild cards — pure skill!' },
+      { icon: '👀', rule: 'Peek a Card', desc: 'Once this round you may peek at one opponent\'s card' },
+      { icon: '🔀', rule: 'Forced Swap', desc: 'At 5th turn, swap your worst card with the player on your left' },
+    ],
+    wild: [
+      { icon: '🌪️', rule: 'Hurricane Round', desc: 'After every 3 turns, all discard piles are shuffled back in!' },
+      { icon: '🃏', rule: 'Wild Card Rummy', desc: 'First card drawn by each player is their personal joker!' },
+    ]
+  },
+  bluff: {
+    mild: [
+      { icon: '🃏', rule: 'Double Bluff Allowed', desc: 'You can place 2 different ranks in one turn this round' },
+      { icon: '👁️', rule: 'One Free Peek', desc: 'Each player can peek at top of pile once without challenging' },
+      { icon: '🤝', rule: 'Alliance Round', desc: 'You can secretly show cards to one ally this round' },
+    ],
+    spicy: [
+      { icon: '💥', rule: 'Power Bluff', desc: 'If you bluff and aren\'t caught, challenger takes extra 5 cards!' },
+      { icon: '🎭', rule: 'Mandatory Bluff', desc: 'Everyone MUST bluff at least once this round — no honest plays!' },
+    ],
+    wild: [
+      { icon: '🤪', rule: 'Ultimate Chaos', desc: 'You can claim ANY rank regardless of what you\'re actually placing!' },
+      { icon: '🃏', rule: 'Double or Nothing', desc: 'If caught bluffing this round, you take double the pile!' },
+    ]
+  },
+  andarbahar: {
+    mild: [
+      { icon: '♥️', rule: 'Red Cards Pay Double', desc: 'If the joker is red, winnings on Andar are doubled!' },
+      { icon: '🎯', rule: 'Middle Option', desc: 'Players can also bet on "Middle" — joker appears in exactly 13 cards' },
+    ],
+    spicy: [
+      { icon: '🔀', rule: 'Switch Round', desc: 'After joker is revealed, you have 10 seconds to switch your bet!' },
+      { icon: '💰', rule: 'Side Bet Round', desc: 'Extra side bet: guess the suit of the joker for 3x payout' },
+    ],
+    wild: [
+      { icon: '🃏', rule: 'Two Joker Round', desc: 'Two joker cards are placed — BOTH must land on same side to win!' },
+      { icon: '🎲', rule: 'Blind Bet', desc: 'Bets must be placed BEFORE the joker card is revealed this round!' },
+    ]
+  }
+};
+
+// ===== NAVIGATION =====
+function switchTab(tab) {
+  // Hide all game screens, show home-level screens
+  ['home','playbook','cardgame'].forEach(t => {
+    const el = document.getElementById('screen-' + t);
+    if (el) el.classList.remove('active');
+    const nav = document.getElementById('nav-' + t);
+    if (nav) nav.classList.remove('active');
+  });
+  document.getElementById('nav-games') && document.getElementById('nav-games').classList.remove('active');
+
+  if (tab === 'home') {
+    document.getElementById('screen-home').classList.add('active');
+    document.getElementById('nav-home').classList.add('active');
+  } else if (tab === 'games') {
+    document.getElementById('screen-home').classList.add('active');
+    document.getElementById('nav-games').classList.add('active');
+    setTimeout(() => document.querySelector('.games-grid').scrollIntoView({behavior:'smooth'}), 100);
+  } else if (tab === 'cardgame') {
+    document.getElementById('screen-cardgame').classList.add('active');
+    document.getElementById('nav-cardgame').classList.add('active');
+  } else if (tab === 'playbook') {
+    document.getElementById('screen-playbook').classList.add('active');
+    document.getElementById('nav-playbook').classList.add('active');
+  }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  clearInterval(state.timerInterval);
+  showScreen('home');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-home').classList.add('active');
+}
+
+// ===== DC SETUP =====
+function showDCSetup() { showScreen('dc-setup'); }
+
+function selectCategory(el, cat) {
+  document.querySelectorAll('#category-grid .option-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.category = cat;
+}
+
+function selectTimer(el, t) {
+  document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.timer = t;
+}
+
+function changeRounds(d) {
+  state.rounds = Math.max(1, Math.min(10, state.rounds + d));
+  document.getElementById('rounds-val').textContent = state.rounds;
+}
+
+function showPlayerSetup() { showScreen('players'); }
+
+// ===== PLAYERS =====
+function addToTeam(team) {
+  const input = document.getElementById('player-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (team === 'A') state.teamA.push(name);
+  else state.teamB.push(name);
+  input.value = '';
+  renderChips();
+}
+
+function addPlayer() {
+  const input = document.getElementById('player-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (state.teamA.length <= state.teamB.length) state.teamA.push(name);
+  else state.teamB.push(name);
+  input.value = '';
+  renderChips();
+}
+
+function removePlayer(team, idx) {
+  if (team === 'A') state.teamA.splice(idx, 1);
+  else state.teamB.splice(idx, 1);
+  renderChips();
+}
+
+function renderChips() {
+  ['A','B'].forEach(t => {
+    const arr = t === 'A' ? state.teamA : state.teamB;
+    document.getElementById('team-' + t.toLowerCase() + '-chips').innerHTML =
+      arr.map((p,i) => `<span class="player-chip">${p}<span class="chip-remove" onclick="removePlayer('${t}',${i})">×</span></span>`).join('') ||
+      '<span style="color:var(--muted);font-size:13px;padding:4px;">No players yet</span>';
+  });
+}
+
+function startGame() {
+  if (state.teamA.length === 0) { state.teamA = ['Player 1','Player 2']; }
+  if (state.teamB.length === 0) { state.teamB = ['Player 3','Player 4']; }
+  state.scoreA = 0; state.scoreB = 0;
+  state.currentRound = 1; state.currentTeam = 'A';
+  state.actorIndex = { A: 0, B: 0 };
+  state.skipLeft = { A: true, B: true };
+  state.usedMovies = [];
+  showPassPhone();
+}
+
+// ===== PASS PHONE =====
+function showPassPhone() {
+  const team = state.currentTeam;
+  const players = team === 'A' ? state.teamA : state.teamB;
+  const actor = players[state.actorIndex[team] % players.length];
+  document.getElementById('pass-round').textContent = `Round ${state.currentRound} of ${state.rounds}`;
+  document.getElementById('pass-ta').textContent = `A: ${state.scoreA}`;
+  document.getElementById('pass-tb').textContent = `B: ${state.scoreB}`;
+  document.getElementById('pass-letter').textContent = team;
+  document.getElementById('pass-team').textContent = `Team ${team}`;
+  document.getElementById('pass-actor').textContent = actor;
+  document.getElementById('pass-btn').textContent = `I'm ${actor} →`;
+  document.getElementById('pass-members').textContent = `Team: ${players.join(', ')}`;
+  state.turnCorrect = 0; state.turnSkipped = 0; state.turnFailed = 0;
+  state.turnHistory = [];
+  showScreen('pass');
+}
+
+// ===== REVEAL =====
+function showReveal() {
+  const team = state.currentTeam;
+  const players = team === 'A' ? state.teamA : state.teamB;
+  const actor = players[state.actorIndex[team] % players.length];
+  state.currentMovie = getRandomMovie();
+  document.getElementById('rev-round').textContent = `${state.currentRound}/${state.rounds}`;
+  document.getElementById('rev-team').textContent = `Team ${team}`;
+  document.getElementById('rev-pts').textContent = `${team==='A'?state.scoreA:state.scoreB} pts`;
+  document.getElementById('rev-actor-name').textContent = actor;
+  const card = document.getElementById('reveal-card');
+  card.classList.remove('movie-revealed');
+  card.innerHTML = `<div class="reveal-icon">👁️</div><h2>Tap to Reveal</h2><p>Make sure nobody else is watching</p>`;
+  document.getElementById('start-act-btn').style.display = 'none';
+  showScreen('reveal');
+}
+
+function revealMovie() {
+  const card = document.getElementById('reveal-card');
+  const words = state.currentMovie.split(' ');
+  const colored = words.map((w,i) => `<span class="${i%2===0?'w1':'w2'}">${w}</span>`).join(' ');
+  card.classList.add('movie-revealed');
+  card.innerHTML = `<div style="font-size:28px;margin-bottom:8px;">🎬</div><div class="var-title">Your Movie</div><div class="movie-title" style="font-size:24px;">${colored}</div><div style="font-size:13px;color:var(--muted);margin-top:8px;">You get ${state.skipLeft[state.currentTeam]?'1 skip':'no skips'} if needed</div>`;
+  document.getElementById('start-act-btn').style.display = 'flex';
+}
+
+function getRandomMovie() {
+  const pool = movies[state.category].filter(m => !state.usedMovies.includes(m));
+  if (pool.length === 0) { state.usedMovies = []; return getRandomMovie(); }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// ===== ACTING =====
+function startActing() {
+  const team = state.currentTeam;
+  const players = team === 'A' ? state.teamA : state.teamB;
+  const actor = players[state.actorIndex[team] % players.length];
+  document.getElementById('act-team').textContent = `Team ${team}`;
+  document.getElementById('act-round').textContent = `Rnd ${state.currentRound}/${state.rounds}`;
+  document.getElementById('act-score').textContent = `Score ${team==='A'?state.scoreA:state.scoreB}`;
+  document.getElementById('act-avatar').textContent = actor[0].toUpperCase();
+  document.getElementById('act-name').textContent = actor;
+  document.getElementById('skip-badge').className = `skip-badge ${state.skipLeft[team]?'skip-available':'skip-used'}`;
+  document.getElementById('skip-badge').textContent = state.skipLeft[team] ? '1 skip left' : 'Skip used';
+  document.getElementById('skip-btn').disabled = !state.skipLeft[team];
+  document.getElementById('skip-btn').style.opacity = state.skipLeft[team] ? '1' : '0.4';
+  updateMovieDisplay();
+  state.timeLeft = state.timer;
+  state.paused = false;
+  startTimer();
+  showScreen('acting');
+}
+
+function updateMovieDisplay() {
+  const words = state.currentMovie.split(' ');
+  const colored = words.map((w,i) => `<span class="${i%2===0?'w1':'w2'}">${w}</span>`).join(' ');
+  document.getElementById('act-movie').innerHTML = colored;
+}
+
+function startTimer() {
+  clearInterval(state.timerInterval);
+  const total = state.timer;
+  updateTimerDisplay();
+  state.timerInterval = setInterval(() => {
+    if (!state.paused) {
+      state.timeLeft--;
+      updateTimerDisplay();
+      if (state.timeLeft <= 0) {
+        clearInterval(state.timerInterval);
+        markResult('fail');
+      }
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const t = state.timeLeft;
+  document.getElementById('timer-num').textContent = t;
+  const arc = document.getElementById('timer-arc');
+  const pct = t / state.timer;
+  arc.style.strokeDashoffset = 452 * (1 - pct);
+  arc.style.stroke = t > 15 ? 'var(--green)' : t > 5 ? 'var(--gold)' : 'var(--red)';
+}
+
+function markResult(result) {
+  clearInterval(state.timerInterval);
+  state.usedMovies.push(state.currentMovie);
+  state.turnHistory.push({ movie: state.currentMovie, result });
+  if (result === 'correct') {
+    if (state.currentTeam === 'A') state.scoreA++;
+    else state.scoreB++;
+    state.turnCorrect++;
+  } else {
+    state.turnFailed++;
+  }
+  showRoundScore();
+}
+
+function skipMovie() {
+  if (!state.skipLeft[state.currentTeam]) return;
+  clearInterval(state.timerInterval);
+  state.skipLeft[state.currentTeam] = false;
+  state.usedMovies.push(state.currentMovie);
+  state.turnHistory.push({ movie: state.currentMovie, result: 'skip' });
+  state.turnSkipped++;
+  state.currentMovie = getRandomMovie();
+  document.getElementById('skip-badge').className = 'skip-badge skip-used';
+  document.getElementById('skip-badge').textContent = 'Skip used';
+  document.getElementById('skip-btn').disabled = true;
+  document.getElementById('skip-btn').style.opacity = '0.4';
+  updateMovieDisplay();
+  state.timeLeft = state.timer;
+  startTimer();
+}
+
+function togglePause() {
+  state.paused = !state.paused;
+  document.getElementById('pause-btn').textContent = state.paused ? '▶ Resume Timer' : '⏸ Pause Timer';
+}
+
+// ===== ROUND SCORE =====
+function showRoundScore() {
+  const team = state.currentTeam;
+  const isLastTurn = state.currentRound === state.rounds && team === 'B';
+  document.getElementById('rs-badge').textContent = `Team ${team}'s Turn Complete!`;
+  const leading = state.scoreA > state.scoreB ? 'A' : state.scoreB > state.scoreA ? 'B' : null;
+  document.getElementById('rs-lead').textContent = leading ? `Team ${leading} is leading with ${Math.max(state.scoreA,state.scoreB)} pts` : "It's a tie!";
+  document.getElementById('rs-pts-a').textContent = state.scoreA;
+  document.getElementById('rs-pts-b').textContent = state.scoreB;
+  document.getElementById('rs-correct').textContent = state.turnCorrect;
+  document.getElementById('rs-skipped').textContent = state.turnSkipped;
+  document.getElementById('rs-failed').textContent = state.turnFailed;
+  document.getElementById('rs-card-a').className = `score-card ${state.scoreA >= state.scoreB ? 'leading' : ''}`;
+  document.getElementById('rs-card-b').className = `score-card ${state.scoreB > state.scoreA ? 'leading' : ''}`;
+  document.getElementById('rs-pts-a').className = `score-pts ${state.scoreA >= state.scoreB ? 'leading' : ''}`;
+  document.getElementById('rs-pts-b').className = `score-pts ${state.scoreB > state.scoreA ? 'leading' : ''}`;
+  document.getElementById('hist-title').textContent = `Team ${team}'s Movies This Turn`;
+  document.getElementById('next-btn').textContent = isLastTurn ? '🏆 See Final Results' : 'Next →';
+  state.historyOpen = false;
+  document.getElementById('history-items').classList.add('hidden');
+  document.getElementById('hist-arrow').textContent = '▼';
+  showScreen('round-score');
+}
+
+function toggleHistory() {
+  state.historyOpen = !state.historyOpen;
+  const el = document.getElementById('history-items');
+  const arrow = document.getElementById('hist-arrow');
+  if (state.historyOpen) {
+    el.classList.remove('hidden');
+    arrow.textContent = '▲';
+    el.innerHTML = state.turnHistory.map(h => {
+      const color = h.result==='correct'?'var(--green)':h.result==='skip'?'var(--gold)':'var(--red)';
+      const icon = h.result==='correct'?'✓':h.result==='skip'?'⏭':'✗';
+      return `<div class="history-item"><div class="hist-dot" style="background:${color}"></div>${icon} ${h.movie}</div>`;
+    }).join('');
+  } else {
+    el.classList.add('hidden');
+    arrow.textContent = '▼';
+  }
+}
+
+function nextTurn() {
+  const team = state.currentTeam;
+  const players = team === 'A' ? state.teamA : state.teamB;
+  state.actorIndex[team] = (state.actorIndex[team] + 1) % players.length;
+  if (team === 'A') {
+    state.currentTeam = 'B';
+    state.skipLeft.B = true;
+    showPassPhone();
+  } else {
+    if (state.currentRound >= state.rounds) {
+      showWinner();
+    } else {
+      state.currentRound++;
+      state.currentTeam = 'A';
+      state.skipLeft.A = true;
+      showPassPhone();
+    }
+  }
+}
+
+// ===== WINNER =====
+function showWinner() {
+  const winner = state.scoreA > state.scoreB ? 'A' : state.scoreB > state.scoreA ? 'B' : null;
+  document.getElementById('winner-title').textContent = winner ? `Team ${winner} Wins! 🎉` : "It's a Tie! 🤝";
+  document.getElementById('winner-sub').textContent = winner ? `With ${Math.max(state.scoreA,state.scoreB)} points — Amazing game!` : `Both teams scored ${state.scoreA} — So close!`;
+  document.getElementById('w-pts-a').textContent = state.scoreA;
+  document.getElementById('w-pts-b').textContent = state.scoreB;
+  showScreen('winner');
+}
+
+// ===== CARD GAME VARIATIONS =====
+function showCardGame() {
+  showScreen('cardgame');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-cardgame').classList.add('active');
+}
+
+function selectGame(el, game) {
+  document.querySelectorAll('.game-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  state.selectedGame = game;
+}
+
+function selectDiff(el, diff) {
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  state.selectedDiff = diff;
+}
+
+function generateVariation() {
+  const pool = variations[state.selectedGame][state.selectedDiff];
+  const v = pool[Math.floor(Math.random() * pool.length)];
+  const card = document.getElementById('var-card');
+  card.classList.add('spinning');
+  setTimeout(() => {
+    card.classList.remove('spinning');
+    card.classList.add('revealed');
+    card.innerHTML = `<div class="var-icon">${v.icon}</div><div class="var-title">🎲 THIS ROUND'S RULE</div><div class="var-rule">${v.rule}</div><div class="var-desc">${v.desc}</div>`;
+    state.varHistory.unshift(v.rule);
+    if (state.varHistory.length > 8) state.varHistory.pop();
+    const hist = document.getElementById('var-history');
+    hist.style.display = 'block';
+    document.getElementById('var-chips').innerHTML = state.varHistory.map(r => `<span class="var-chip">${r}</span>`).join('');
+  }, 300);
+}
+
+// ===== PLAYBOOK =====
+function selectPBTab(el, tab) {
+  document.querySelectorAll('.pb-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['charades','teenpatti','rummy','bluff'].forEach(t => {
+    const el = document.getElementById('pb-' + t);
+    if (el) el.style.display = t === tab ? 'block' : 'none';
+  });
+}
+
+function toggleRule(header) {
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('.rule-arrow');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  arrow.classList.toggle('open', !isOpen);
+}
+
+renderChips();
+</script>
+</body>
+</html>

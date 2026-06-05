@@ -1,0 +1,208 @@
+import { useState } from 'react'
+import { Screen } from '../../App'
+import { usePartyStore } from '../../lib/store'
+import { IMPOSTER_WORDS } from '../../lib/data'
+
+type Phase = 'setup' | 'passing' | 'discuss' | 'vote' | 'result'
+
+export default function ImposterGame({ nav }: { nav: (s: Screen) => void }) {
+  const { players } = usePartyStore()
+  const [phase, setPhase] = useState<Phase>('setup')
+  const [category, setCategory] = useState('mixed')
+  const [secretWord, setSecretWord] = useState('')
+  const [imposterIdx, setImposterIdx] = useState(0)
+  const [currentPassIdx, setCurrentPassIdx] = useState(0)
+  const [revealed, setRevealed] = useState(false)
+  const [votes, setVotes] = useState<Record<string,number>>({})
+  const [guessMode, setGuessMode] = useState(false)
+  const [guess, setGuess] = useState('')
+  const allPlayers = players.length >= 2 ? players : [
+    {id:'1',name:'Player 1',team:'A' as const},
+    {id:'2',name:'Player 2',team:'A' as const},
+    {id:'3',name:'Player 3',team:'B' as const},
+  ]
+
+  const startGame = () => {
+    const words = IMPOSTER_WORDS[category] || IMPOSTER_WORDS.mixed
+    const word = words[Math.floor(Math.random() * words.length)]
+    const impIdx = Math.floor(Math.random() * allPlayers.length)
+    setSecretWord(word)
+    setImposterIdx(impIdx)
+    setCurrentPassIdx(0)
+    setRevealed(false)
+    setVotes({})
+    setPhase('passing')
+  }
+
+  const isCurrentImposter = currentPassIdx === imposterIdx
+  const currentPlayer = allPlayers[currentPassIdx]
+  const votedPlayer = Object.entries(votes).sort((a,b) => b[1]-a[1])[0]
+  const isImposterCaught = votedPlayer && allPlayers.findIndex(p=>p.name===votedPlayer[0]) === imposterIdx
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => nav('party-setup')} style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 18, cursor: 'pointer' }}>←</button>
+        <h2 style={{ fontSize: 22 }}>🕵️ Secret Imposter</h2>
+      </div>
+
+      {/* SETUP */}
+      {phase === 'setup' && (
+        <div>
+          <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 24 }}>Everyone gets a secret word — except one spy who gets "You Are The Imposter"!</p>
+          <div className="section-label" style={{ marginBottom: 12 }}>Category</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 24 }}>
+            {[
+              {id:'movies',icon:'🎬',name:'Movies'},
+              {id:'food',icon:'🍛',name:'Food'},
+              {id:'places',icon:'🗺️',name:'Places'},
+              {id:'celebrities',icon:'⭐',name:'Celebrities'},
+              {id:'mixed',icon:'🌈',name:'Mixed'},
+            ].map(c => (
+              <div key={c.id} onClick={() => setCategory(c.id)} style={{
+                padding: '14px', borderRadius: 16, cursor: 'pointer', textAlign: 'center',
+                background: category===c.id?'rgba(124,58,237,0.15)':'var(--card)',
+                border: `2px solid ${category===c.id?'var(--purple)':'var(--border2)'}`,
+              }}>
+                <div style={{ fontSize: 24, marginBottom: 4 }}>{c.icon}</div>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{c.name}</div>
+              </div>
+            ))}
+          </div>
+          <button className="btn btn-primary" onClick={startGame}>Start Game 🕵️</button>
+        </div>
+      )}
+
+      {/* PASSING */}
+      {phase === 'passing' && (
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg, #ec4899, #7c3aed)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', fontSize: 36, fontFamily: 'Syne', fontWeight: 900 }}>
+            {currentPlayer?.name?.[0]}
+          </div>
+          <h2 style={{ fontSize: 24, marginBottom: 8 }}>{currentPlayer?.name}</h2>
+          <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 24 }}>Pass the phone to {currentPlayer?.name}.<br/>Make sure no one else is watching!</p>
+
+          {!revealed ? (
+            <div onClick={() => setRevealed(true)} style={{ background: 'var(--card)', borderRadius: 24, padding: '40px 20px', cursor: 'pointer', border: '1px solid var(--border2)', marginBottom: 20 }}>
+              <div style={{ fontSize: 48, marginBottom: 12 }}>👁️</div>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>Tap to See Your Word</div>
+            </div>
+          ) : (
+            <div style={{
+              background: isCurrentImposter ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
+              border: `1px solid ${isCurrentImposter?'rgba(239,68,68,0.3)':'rgba(16,185,129,0.3)'}`,
+              borderRadius: 24, padding: '32px 20px', marginBottom: 20,
+              animation: 'spin-reveal 0.4s ease',
+            }}>
+              {isCurrentImposter ? (
+                <>
+                  <div style={{ fontSize: 40, marginBottom: 8 }}>🕵️</div>
+                  <div style={{ fontSize: 22, fontFamily: 'Syne', fontWeight: 800, color: 'var(--red)', marginBottom: 8 }}>You Are The Imposter!</div>
+                  <div style={{ fontSize: 14, color: 'var(--muted2)' }}>Blend in. Don't get caught. Try to guess the word!</div>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: 40, marginBottom: 8 }}>🤫</div>
+                  <div style={{ fontSize: 13, letterSpacing: 2, textTransform: 'uppercase', color: 'var(--green)', marginBottom: 8 }}>Secret Word</div>
+                  <div style={{ fontSize: 28, fontFamily: 'Syne', fontWeight: 800, color: 'var(--text)' }}>{secretWord}</div>
+                  <div style={{ fontSize: 13, color: 'var(--muted2)', marginTop: 8 }}>Don't say this word out loud!</div>
+                </>
+              )}
+            </div>
+          )}
+
+          {revealed && (
+            <button className="btn btn-primary" onClick={() => {
+              setRevealed(false)
+              if (currentPassIdx < allPlayers.length - 1) {
+                setCurrentPassIdx(currentPassIdx + 1)
+              } else {
+                setPhase('discuss')
+              }
+            }}>
+              {currentPassIdx < allPlayers.length - 1 ? `Pass to ${allPlayers[currentPassIdx+1]?.name} →` : 'Start Discussion →'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* DISCUSS */}
+      {phase === 'discuss' && (
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 60, marginBottom: 16 }}>💬</div>
+          <h2 style={{ fontSize: 26, marginBottom: 8 }}>Discussion Time!</h2>
+          <p style={{ color: 'var(--muted2)', fontSize: 15, marginBottom: 24 }}>Everyone talks about the secret word without saying it directly. Find the imposter!</p>
+          <div style={{ background: 'var(--card)', borderRadius: 16, padding: 16, textAlign: 'left', marginBottom: 24, border: '1px solid var(--border2)' }}>
+            {allPlayers.map(p => (
+              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14 }}>{p.name[0]}</div>
+                <span style={{ fontSize: 15 }}>{p.name}</span>
+              </div>
+            ))}
+          </div>
+          <button className="btn btn-primary" onClick={() => setPhase('vote')}>Vote Now 🗳️</button>
+        </div>
+      )}
+
+      {/* VOTE */}
+      {phase === 'vote' && (
+        <div>
+          <h2 style={{ fontSize: 26, marginBottom: 6 }}>🗳️ Vote</h2>
+          <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 20 }}>Who do you think is the imposter?</p>
+          {allPlayers.map(p => (
+            <div key={p.id} style={{
+              display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+              background: 'var(--card)', borderRadius: 14, marginBottom: 10,
+              border: '1px solid var(--border2)',
+            }}>
+              <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--purple)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 16 }}>{p.name[0]}</div>
+              <div style={{ flex: 1, fontWeight: 600 }}>{p.name}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)' }}>{votes[p.name]||0} votes</div>
+              <button onClick={() => setVotes(v => ({...v, [p.name]: (v[p.name]||0)+1}))} style={{ padding: '6px 16px', borderRadius: 20, background: 'var(--purple)', border: 'none', color: 'white', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>+1</button>
+            </div>
+          ))}
+          <button className="btn btn-primary" style={{ marginTop: 8 }} onClick={() => setPhase('result')}>Reveal Results →</button>
+        </div>
+      )}
+
+      {/* RESULT */}
+      {phase === 'result' && (
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 60, marginBottom: 16, animation: 'bounce-in 0.5s ease' }}>
+            {isImposterCaught ? '🎉' : '🕵️'}
+          </div>
+          <h2 style={{ fontSize: 26, marginBottom: 8 }}>
+            {isImposterCaught ? 'Imposter Caught!' : 'Imposter Escaped!'}
+          </h2>
+          <div style={{ background: 'var(--card)', borderRadius: 16, padding: 20, marginBottom: 20, border: '1px solid var(--border2)' }}>
+            <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 4 }}>The Imposter was</div>
+            <div style={{ fontSize: 24, fontFamily: 'Syne', fontWeight: 800, color: 'var(--red)', marginBottom: 8 }}>{allPlayers[imposterIdx]?.name}</div>
+            <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 4 }}>Secret Word was</div>
+            <div style={{ fontSize: 22, fontFamily: 'Syne', fontWeight: 800, color: 'var(--green)' }}>{secretWord}</div>
+          </div>
+
+          {isImposterCaught && !guessMode && (
+            <div style={{ marginBottom: 16 }}>
+              <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 12 }}>The imposter gets one chance to guess the secret word!</p>
+              <button className="btn btn-secondary" onClick={() => setGuessMode(true)}>Let Imposter Guess</button>
+            </div>
+          )}
+
+          {guessMode && (
+            <div style={{ marginBottom: 16 }}>
+              <input className="input" value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Imposter's guess..." style={{ marginBottom: 10 }} />
+              <div style={{ padding: '12px', borderRadius: 12, background: guess.toLowerCase().trim()===secretWord.toLowerCase()?'rgba(16,185,129,0.1)':'rgba(239,68,68,0.1)', color: guess.toLowerCase().trim()===secretWord.toLowerCase()?'var(--green)':'var(--red)', fontWeight: 700 }}>
+                {guess.toLowerCase().trim()===secretWord.toLowerCase() ? '✓ Correct! Imposter wins a point!' : '✗ Wrong guess!'}
+              </div>
+            </div>
+          )}
+
+          <button className="btn btn-primary" style={{ marginBottom: 12 }} onClick={() => { setPhase('setup'); setGuessMode(false); setGuess('') }}>
+            🔄 Play Again
+          </button>
+          <button className="btn btn-secondary" onClick={() => nav('party')}>🏠 Home</button>
+        </div>
+      )}
+    </div>
+  )
+}

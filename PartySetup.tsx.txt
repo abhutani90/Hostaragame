@@ -1,0 +1,206 @@
+import { useState } from 'react'
+import { Screen } from '../App'
+import { usePartyStore } from '../lib/store'
+
+export default function PartySetup({ nav }: { nav: (s: Screen) => void }) {
+  const [step, setStep] = useState(1)
+  const [nameInput, setNameInput] = useState('')
+  const [teamMode, setTeamMode] = useState<'auto'|'manual'>('auto')
+  const { partyName, players, setPartyName, addPlayer, removePlayer, autoGenerateTeams, setCurrentGame } = usePartyStore()
+
+  const teamA = players.filter(p => p.team === 'A')
+  const teamB = players.filter(p => p.team === 'B')
+
+  const handleAddPlayer = (team: 'A'|'B') => {
+    if (!nameInput.trim()) return
+    addPlayer(nameInput.trim(), team)
+    setNameInput('')
+  }
+
+  const handleAutoAdd = () => {
+    if (!nameInput.trim()) return
+    const team = players.length % 2 === 0 ? 'A' : 'B'
+    addPlayer(nameInput.trim(), team)
+    setNameInput('')
+  }
+
+  const goToGame = (game: string) => {
+    setCurrentGame(game)
+    if (game === 'charades') nav('charades-setup')
+    else if (game === 'imposter') nav('imposter')
+    else if (game === 'cardchaos') nav('cardchaos')
+  }
+
+  return (
+    <div style={{ padding: '50px 20px 20px' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28 }}>
+        <button onClick={() => step === 1 ? nav('party') : setStep(step - 1)} style={{
+          width: 40, height: 40, borderRadius: 12, background: 'var(--card)',
+          border: '1px solid var(--border2)', color: 'var(--text)', fontSize: 18, cursor: 'pointer',
+        }}>←</button>
+        <div>
+          <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: 2, textTransform: 'uppercase', fontWeight: 700 }}>Step {step} of 4</div>
+          <h2 style={{ fontSize: 20 }}>
+            {step === 1 ? 'Name Your Party' : step === 2 ? 'Add Players' : step === 3 ? 'Create Teams' : 'Choose Game'}
+          </h2>
+        </div>
+      </div>
+
+      {/* Step dots */}
+      <div className="step-dots" style={{ justifyContent: 'flex-start', marginBottom: 28 }}>
+        {[1,2,3,4].map(s => (
+          <div key={s} className={`step-dot ${s === step ? 'active' : s < step ? 'done' : ''}`} />
+        ))}
+      </div>
+
+      {/* STEP 1 — Party Name */}
+      {step === 1 && (
+        <div>
+          <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 20 }}>Give your party a fun name!</p>
+          <input
+            className="input"
+            value={partyName}
+            onChange={e => setPartyName(e.target.value)}
+            placeholder="Welcome to the Party!"
+            style={{ fontSize: 18, padding: '16px', marginBottom: 12 }}
+          />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
+            {['Game Night 🎮','Diwali Party 🪔','Birthday Bash 🎂','New Year 🎆','Sunday Funday ☀️'].map(s => (
+              <button key={s} onClick={() => setPartyName(s)} style={{
+                padding: '6px 14px', borderRadius: 20, fontSize: 13,
+                background: 'var(--card2)', border: '1px solid var(--border2)',
+                color: 'var(--text)', cursor: 'pointer',
+              }}>{s}</button>
+            ))}
+          </div>
+          <button className="btn btn-primary" onClick={() => setStep(2)}>Next: Add Players →</button>
+        </div>
+      )}
+
+      {/* STEP 2 — Add Players */}
+      {step === 2 && (
+        <div>
+          <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 20 }}>Add everyone who's playing!</p>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            <input
+              className="input"
+              value={nameInput}
+              onChange={e => setNameInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleAutoAdd()}
+              placeholder="Enter player name..."
+              style={{ flex: 1 }}
+            />
+            <button onClick={handleAutoAdd} style={{
+              width: 48, height: 48, borderRadius: 12, background: 'var(--purple)',
+              border: 'none', color: 'white', fontSize: 24, cursor: 'pointer', flexShrink: 0,
+            }}>+</button>
+          </div>
+
+          <div style={{ marginBottom: 20, minHeight: 60 }}>
+            {players.map(p => (
+              <span key={p.id} className="chip" style={{ margin: '4px' }}>
+                {p.name}
+                <span onClick={() => removePlayer(p.id)} style={{ cursor: 'pointer', color: 'var(--muted)', fontSize: 16, lineHeight: 1 }}>×</span>
+              </span>
+            ))}
+            {players.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13 }}>No players added yet...</p>}
+          </div>
+
+          <button className="btn btn-primary" onClick={() => { if(players.length >= 2) setStep(3) }} style={{ opacity: players.length >= 2 ? 1 : 0.5 }}>
+            Next: Create Teams →
+          </button>
+          {players.length < 2 && <p style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 12, marginTop: 8 }}>Add at least 2 players</p>}
+        </div>
+      )}
+
+      {/* STEP 3 — Teams */}
+      {step === 3 && (
+        <div>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+            {(['auto','manual'] as const).map(m => (
+              <button key={m} onClick={() => setTeamMode(m)} style={{
+                flex: 1, padding: '12px', borderRadius: 12, cursor: 'pointer',
+                background: teamMode === m ? 'rgba(124,58,237,0.2)' : 'var(--card)',
+                border: `2px solid ${teamMode === m ? 'var(--purple)' : 'var(--border2)'}`,
+                color: teamMode === m ? 'var(--purple-light)' : 'var(--muted2)',
+                fontWeight: 700, fontSize: 14, fontFamily: 'DM Sans, sans-serif',
+              }}>
+                {m === 'auto' ? '🎲 Auto Generate' : '✋ Manual Teams'}
+              </button>
+            ))}
+          </div>
+
+          {teamMode === 'auto' ? (
+            <div>
+              <button className="btn btn-secondary" onClick={autoGenerateTeams} style={{ marginBottom: 16 }}>
+                🔀 Shuffle Teams
+              </button>
+            </div>
+          ) : (
+            <div style={{ marginBottom: 16 }}>
+              <input
+                className="input"
+                value={nameInput}
+                onChange={e => setNameInput(e.target.value)}
+                placeholder="Player name..."
+                style={{ marginBottom: 8 }}
+              />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-secondary" style={{ fontSize: 14 }} onClick={() => handleAddPlayer('A')}>+ Team A</button>
+                <button className="btn btn-secondary" style={{ fontSize: 14 }} onClick={() => handleAddPlayer('B')}>+ Team B</button>
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
+            {['A','B'].map(t => (
+              <div key={t} style={{ background: 'var(--card)', borderRadius: 16, padding: 16, border: `1px solid ${t==='A' ? 'rgba(124,58,237,0.3)' : 'rgba(236,72,153,0.3)'}` }}>
+                <div style={{ fontWeight: 700, fontSize: 13, color: t==='A' ? 'var(--purple-light)' : 'var(--pink)', marginBottom: 10, letterSpacing: 1 }}>TEAM {t}</div>
+                {players.filter(p => p.team === t).map(p => (
+                  <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: t==='A'?'rgba(124,58,237,0.2)':'rgba(236,72,153,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: t==='A'?'var(--purple-light)':'var(--pink)' }}>{p.name[0]}</div>
+                    <span style={{ fontSize: 13 }}>{p.name}</span>
+                  </div>
+                ))}
+                {players.filter(p => p.team === t).length === 0 && <p style={{ fontSize: 12, color: 'var(--muted)' }}>Empty</p>}
+              </div>
+            ))}
+          </div>
+
+          <button className="btn btn-primary" onClick={() => setStep(4)}>Next: Choose Game →</button>
+        </div>
+      )}
+
+      {/* STEP 4 — Choose Game */}
+      {step === 4 && (
+        <div>
+          <p style={{ color: 'var(--muted2)', fontSize: 14, marginBottom: 20 }}>Pick a game and let's go!</p>
+          {[
+            { id: 'charades', icon: '🎭', name: 'Dumb Charades', desc: 'Act out movies silently. Classic or Rapid Fire mode.', color: '#7c3aed' },
+            { id: 'imposter', icon: '🕵️', name: 'Secret Imposter', desc: 'Everyone gets a secret word — except the spy!', color: '#ec4899' },
+            { id: 'cardchaos', icon: '🃏', name: 'Card Chaos', desc: 'Random variations for Teen Patti, Rummy & more!', color: '#f59e0b' },
+          ].map(g => (
+            <div key={g.id} onClick={() => goToGame(g.id)} style={{
+              display: 'flex', alignItems: 'center', gap: 16,
+              padding: '18px 20px', marginBottom: 12,
+              background: 'var(--card)', borderRadius: 20,
+              border: `1px solid rgba(255,255,255,0.08)`,
+              cursor: 'pointer', transition: 'all 0.2s',
+            }}
+              onTouchStart={e => (e.currentTarget.style.transform = 'scale(0.98)')}
+              onTouchEnd={e => (e.currentTarget.style.transform = 'scale(1)')}
+            >
+              <div style={{ width: 56, height: 56, borderRadius: 16, background: `${g.color}22`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, flexShrink: 0 }}>{g.icon}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>{g.name}</div>
+                <div style={{ fontSize: 13, color: 'var(--muted2)' }}>{g.desc}</div>
+              </div>
+              <div style={{ color: 'var(--muted)', fontSize: 20 }}>→</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
